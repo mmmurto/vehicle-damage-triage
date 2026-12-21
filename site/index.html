@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Nightshift / Vehicle vision lab</title
+  ><link rel="stylesheet" href="/site/style.css" />
+  <link rel="stylesheet" href="/site/v2.css" />
+  <header>
+    <a href="/" class="logo"><b>///</b> NIGHTSHIFT</a>
+    <nav>
+      <a href="#scan">Workspace</a><a href="#examples">Test cases</a
+      ><a href="/site/lab.html">Model results</a
+      ><button id="about">Method ↗</button>
+    </nav>
+    <small id="status">Connecting…</small>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="world">
+        <svg viewBox="0 0 740 380" aria-hidden="true">
+          <defs>
+            <linearGradient id="metal" x2="0" y2="1">
+              <stop stop-color="#85f9ff" />
+              <stop offset=".09" stop-color="#386584" />
+              <stop offset=".5" stop-color="#152238" />
+              <stop offset="1" stop-color="#070c19" />
+            </linearGradient>
+            <pattern
+              id="windows"
+              width="10"
+              height="12"
+              patternUnits="userSpaceOnUse"
+            >
+              <path stroke="#4bcde8" opacity=".3" d="M1 2h4" />
+            </pattern>
+          </defs>
+          <g id="city"></g>
+          <g stroke="#44aaba" opacity=".32" id="road"></g>
+          <ellipse
+            cx="388"
+            cy="318"
+            rx="254"
+            ry="22"
+            fill="#42e4ff"
+            opacity=".35"
+            style="filter: blur(14px)"
+          />
+          <g stroke="#61cce2" stroke-width="1.5" stroke-linejoin="round">
+            <path
+              fill="#070913"
+              d="M190 223v85q0 14 12 14h52v-50h277v50h51q12 0 12-14v-85z"
+            />
+            <path
+              fill="url(#metal)"
+              d="M190 287l-7-52 15-36 57-22 47-60q95-21 181 0l46 60 57 22 15 36-8 52-71 20H259z"
+            />
+            <path
+              fill="#061023"
+              d="M270 176l38-52q87-17 168 0l38 52q-122-10-244 0z"
+            />
+            <path
+              fill="#23365b"
+              d="M279 168l32-41 56-5-67 45zm105-48l-74 45h17l77-45z"
+            />
+            <path
+              fill="#101929"
+              d="M259 179l-37-19-17 3 3 12zm267 0l37-19 17 3-3 12zM202 214l100 16 38 30h104l38-30 101-16-13 50-54 24H269l-55-24z"
+            />
+            <path
+              fill="none"
+              d="M253 183l69 38h140l68-38M217 290l74 4h197l79-4M350 274h84"
+            />
+            <path
+              stroke="#ff326b"
+              stroke-width="8"
+              fill="none"
+              style="filter: drop-shadow(0 0 7px #ff196e)"
+              d="M210 217l14 20 81 8 18-10h138l18 10 81-8 14-20"
+            />
+            <path
+              stroke="#ffe5fa"
+              fill="none"
+              d="M210 217l14 20 81 8 18-10h138l18 10 81-8 14-20"
+            />
+          </g>
+          <path class="laser" stroke="#65fff7" d="M140 120H640" />
+        </svg>
+      </div>
+      <div class="intro">
+        <small>01 &nbsp; / &nbsp; COMPUTER VISION LAB</small>
+        <h1>Read the damage.<br /><em>See the next step.</em></h1>
+        <p>
+          Check visible damage across multiple photos of one car. A research
+          prototype, not a roadworthiness test.
+        </p>
+        <a class="cta" href="#scan">Start a check &nbsp; ↓</a>
+      </div>
+    </section>
+    <section class="tools" id="tools">
+      <a href="#scan" id="outside"
+        ><small>01 / VISION</small><b>Exterior scan ↘</b>Locate damage in a
+        photo</a
+      ><a href="#scan" id="inside"
+        ><small>02 / CABIN</small><b>Interior check ↘</b>Trim, scuffs &
+        upholstery</a
+      ><a href="/site/warning.html"
+        ><small>03 / DASH</small><b>Warning lights ↗</b>Identify symbols & next
+        steps</a
+      ><a href="/site/garage.html"
+        ><small>04 / LOGBOOK</small><b>My garage ↗</b>Owner notes & repair
+        history</a
+      >
+    </section>
+    <section id="scan">
+      <div class="bar">
+        <h2>Photo workspace</h2>
+        <button id="reset">Clear case ×</button>
+      </div>
+      <div class="grid">
+        <article>
+          <div class="bar">
+            <small>01 / INPUT</small><span id="count">0 / 8</span>
+          </div>
+          <select id="mode" aria-label="Scan type">
+            <option value="exterior">Exterior · damage detection</option>
+            <option value="cabin">Interior · experimental scene match</option>
+          </select>
+          <p id="modeNote">
+            One photo is enough. Add more views only if useful.
+          </p>
+          <label id="drop"
+            ><strong>＋</strong><b>Drop photos or browse</b
+            ><span>JPEG, PNG, WebP · 10 MB each</span
+            ><input
+              id="file"
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+          /></label>
+          <div id="thumbs"></div>
+          <label id="more" hidden
+            ><input type="checkbox" id="append" /> Add to this case instead of
+            starting a new one</label
+          >
+          <p>Tap a photo to enlarge it. Angle and roof details are optional.</p>
+          <select id="roof" aria-label="Roof design">
+            <option>Roof type unknown</option>
+            <option>Fixed roof</option>
+            <option>Convertible • roof down</option>
+            <option>Convertible • roof up</option></select
+          ><button id="run" class="cta" disabled>Analyse photos →</button>
+          <div id="msg" role="alert"></div>
+          <button id="reroute" class="cta" hidden></button>
+        </article>
+        <article id="output">
+          <small>02 / VISUAL REVIEW</small>
+          <div id="wait">
+            <div class="radar"></div>
+            <h3>Waiting for photos</h3>
+            <p>
+              Images stay on this computer. No cloud upload or saved case
+              history.
+            </p>
+          </div>
+          <div id="review" hidden>
+            <div id="result" aria-live="polite"></div>
+            <section id="movement"></section>
+            <div class="bar controls">
+              <button id="speak">▷ Read aloud</button
+              ><button id="print">Print case</button
+              ><button id="save">Save report ↓</button>
+            </div>
+            <div id="matches"></div>
+            <details id="optional">
+              <summary>Optional · add your observations</summary>
+              <div id="checks"></div>
+            </details>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="examples">
+      <small>03 / PHOTO EXAMPLES</small>
+      <h2>Design or damage?</h2>
+      <p>
+        Try a real photo. An open roof is not damage by itself. A convertible
+        can still have a crushed frame or a flat tire.
+      </p>
+      <div id="cards"></div>
+      <p>
+        Illustrations, not verified safety labels.
+        <a href="/credits">Photo credits and licenses ↗</a>
+      </p>
+    </section>
+    <section id="research" hidden>
+      <small>04 / LOCAL DATA AUDIT</small>
+      <h2>Research collection</h2>
+      <p><a href="/site/review.html">Open independent review form ↗</a></p>
+      <a class="cta" style="margin: 0 0 18px" href="/site/lab.html"
+        >Compare the training runs ↗</a
+      >
+      <article>
+        <h3 id="total"></h3>
+        <progress id="progress" max="50000"></progress>
+        <p id="sources"></p>
+        <h3 id="screened"></h3>
+        <p>
+          Target: 40,000–50,000 candidate files. They are not verified
+          individual cars or training labels. The similarity check flags
+          possible duplicates, not every variation. Your uploads are never
+          added.
+        </p>
+      </article>
+    </section>
+    <footer>
+      NIGHTSHIFT &nbsp; / &nbsp; BSc research prototype · Never use this tool as
+      permission to drive.
+    </footer>
+  </main>
+  <dialog id="method">
+    <button id="close">Close ×</button>
+    <h2>How it works</h2>
+    <p>
+      V3 checks the scene before choosing a scanner. A mismatch stops that
+      photo. A wheel-arch marker is an experimental shadow check on large side
+      views, not proof of a suspension fault. A rear-cover cue is a model
+      suggestion, not an inventory of missing parts. Neither proves the vehicle
+      can move. Repeat comparisons require the same photo, mode, model version
+      and observations.
+    </p>
+    <p>
+      One image is enough to ask whether visible damage was detected. Exterior
+      checks combine local CLIP scene matching, a research YOLO11 detector and
+      image-level VehiDE cues. Boxes are approximate. A score of 0.60 is our
+      display threshold, not a probability. Weaker signals are shown separately.
+      The cabin mode uses experimental text matching, not a trained cabin
+      detector.
+    </p>
+    <p>
+      Yes means a model flagged possible damage. No means no clear damage was
+      detected in the supplied view, not that the car is safe. The model can
+      miss damage. Unclear means the signals or photo quality need another look.
+      Never rely on this tool for permission to drive.
+    </p>
+    <p>
+      For roof damage, compare the frame shape and glass, not just the open
+      space. A roof-down setting never cancels a hazard. For broken glass, check
+      its position, size and effect on the driver's view. Never identify a fluid
+      by colour alone.
+    </p>
+    <p>
+      Only local voices are used for speech. Exported reports contain
+      observations but no photos.
+    </p>
+  </dialog>
+  <dialog id="viewer">
+    <button id="exit">Close photo ×</button><img id="full" alt="Full view" />
+  </dialog>
+  <script src="/site/findings.js"></script>
+  <script src="/site/assessment.js"></script>
+  <script src="/site/app.js"></script>
+</html>

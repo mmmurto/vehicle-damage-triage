@@ -1,3 +1,7 @@
+.local/
+ml/glass.json
+private-review-*.json
+nightshift-case*.json
 # local scratch and downloads
 _scratch/
 data/raw/

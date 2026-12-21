@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Nightshift / Independent review</title
+  ><link rel="stylesheet" href="/site/style.css" /><style>
+    .grid {
+      align-items: start;
+      margin: 30px 0;
+    }
+    #photos img {
+      aspect-ratio: auto;
+      max-height: 66vh;
+      object-fit: contain;
+      background: #030815;
+      cursor: zoom-in;
+      margin: 8px 0;
+    }
+    input,
+    textarea {
+      box-sizing: border-box;
+      background: #091322;
+      border: 1px solid #39526d;
+      border-radius: 8px;
+      padding: 10px;
+      width: 100%;
+      font: inherit;
+    }
+    label {
+      display: block;
+      margin: 14px 0 6px;
+    }
+    #note {
+      color: #ffbe91;
+    }
+    #reviewer {
+      max-width: 180px;
+    }
+    #batch {
+      margin: 28px 0;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--mint);
+    }
+    dialog img {
+      object-fit: contain;
+    }
+    #view {
+      width: 90vw;
+      max-width: none;
+    }
+  </style>
+  <header>
+    <a class="logo" href="/"><b>///</b> NIGHTSHIFT</a
+    ><a href="/">← Exit review</a>
+  </header>
+  <main>
+    <h2>Independent photo review</h2>
+    <small>REFERENCE LABELS / NO AI SUGGESTIONS</small>
+    <p>
+      For trained reviewers. Use one case at a time. Do not check the model or
+      another reviewer's decisions first. Use only approved, de-identified
+      photos. Work in private. No photos are sent to a server.
+    </p>
+    <details>
+      <summary>Decision guide</summary>
+      <p>
+        Record what is visible first. Do not identify an unknown liquid or infer
+        mechanical function. A convertible roof can be open by design. Check for
+        actual frame deformation. Describe glass damage by location, severity
+        and effect on driver visibility.
+      </p>
+      <p>
+        Do not drive: a clear serious visible hazard. Inspection required:
+        uncertainty, insufficient views, or unresolved concerns. Low visible
+        concern: sufficient views and at most superficial damage. This is not
+        permission to drive. Exclude irrelevant cases and mixed vehicles.
+        Physical inspection outcomes are never inferred.
+      </p>
+    </details>
+    <div class="grid">
+      <article>
+        <small>01 / CASE IMAGES</small
+        ><label for="images">Choose up to eight photos of one vehicle</label
+        ><input
+          type="file"
+          id="images"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+        />
+        <p id="note" role="alert"></p>
+        <div id="photos"></div>
+      </article>
+      <article>
+        <small>02 / YOUR REVIEW</small>
+        <form id="entry" autocomplete="off">
+          <label for="reviewer">Reviewer code, not your real name</label
+          ><input
+            id="reviewer"
+            required
+            pattern="[A-Za-z0-9_-]{1,24}"
+            maxlength="24"
+            placeholder="e.g. R01"
+          />
+          <label for="views">Views</label
+          ><select id="views" required>
+            <option value="">Choose coverage</option>
+            <option>Adequate</option>
+            <option>Incomplete</option>
+            <option>Unclear</option>
+            <option>Out of scope</option>
+          </select>
+          <label for="design">Roof design</label
+          ><select id="design">
+            <option>Unknown</option>
+            <option>Fixed</option>
+            <option>Convertible open</option>
+            <option>Convertible closed</option>
+          </select>
+          <label for="evidence"
+            >Visible observations · no personal information</label
+          ><textarea
+            rows="3"
+            id="evidence"
+            required
+            maxlength="1200"
+            placeholder="Which part? What do you see? What is hidden?"
+          ></textarea>
+          <label for="action">Suggested action</label
+          ><select id="action" required>
+            <option value="">Choose an action</option>
+            <option>Low visible concern</option>
+            <option>Inspection required</option>
+            <option>Do not drive</option>
+            <option>Exclude</option>
+          </select>
+          <label for="reason">Why?</label
+          ><textarea rows="2" id="reason" required maxlength="800"></textarea>
+          <button id="add" class="cta" disabled>Record case →</button>
+          <p id="error" role="alert"></p>
+        </form>
+      </article>
+    </div>
+    <article id="batch">
+      <small>03 / PRIVATE BATCH</small>
+      <div class="bar">
+        <h3 id="count">0 cases in memory</h3>
+        <button disabled id="export">Download labels ↓</button>
+      </div>
+      <p>
+        Export before leaving. Photos are not included. Repeated cases are
+        rejected. Keep the JSON file private. Independent reviewers must use
+        identical source files for matching.
+      </p>
+    </article>
+  </main>
+  <dialog id="view">
+    <button id="dismiss">Close ×</button><img id="full" alt="Full view" />
+  </dialog>
+  <script src="/site/review.js"></script>
+</html>

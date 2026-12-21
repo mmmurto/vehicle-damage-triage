@@ -1,0 +1,11 @@
+{
+  "rule_sha256": "98e2894a67b61edaf0ccdecfaea8b1d11930273d6c554a000bfdbd724c511ee6",
+  "screened_test_and_valid_with_dent": 445,
+  "excluded_no_annotation": 2,
+  "answers": {
+    "retry": 83,
+    "yes": 358,
+    "no": 4
+  },
+  "named_dent": 117
+}

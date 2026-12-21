@@ -1,0 +1,34 @@
+{
+  "clean": {
+    "photos": 112,
+    "routed": {
+      "exterior": 81,
+      "cabin": 7,
+      "unknown": 24
+    },
+    "visible_results": {
+      "No clear damage detected": 68,
+      "Yes \u00b7 visible damage suspected": 9,
+      "blocked": 31,
+      "Unclear \u00b7 try a closer view": 4
+    },
+    "arch_cues": 0,
+    "rear_cues": 0
+  },
+  "damage": {
+    "photos": 561,
+    "routed": {
+      "cabin": 27,
+      "exterior": 455,
+      "unknown": 79
+    },
+    "visible_results": {
+      "blocked": 106,
+      "No clear damage detected": 10,
+      "Yes \u00b7 visible damage suspected": 437,
+      "Unclear \u00b7 try a closer view": 8
+    },
+    "arch_cues": 0,
+    "rear_cues": 5
+  }
+}

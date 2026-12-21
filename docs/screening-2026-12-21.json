@@ -1,0 +1,31 @@
+{
+  "local_time": "2026-12-21 18:18:20",
+  "inventory_entries": 21070,
+  "inventory_byte_distinct": 20781,
+  "excluded": {
+    "hash_pair": 765
+  },
+  "remaining": {
+    "dent": 1503,
+    "open": 5205,
+    "vehide": 13597
+  },
+  "total_candidates": 20305,
+  "ordered_digest_sha256": "08ff4ac7b8b0666646068609d25b857db7a953426b5fa94d4523ef016c00cf3b",
+  "screen": {
+    "sources": {
+      "vehide": 13622,
+      "dent": 2241,
+      "open": 5207
+    },
+    "byte_distinct": 20781,
+    "pairs": {
+      "similarity": 480,
+      "exact": 289
+    },
+    "files_in_pairs": 765,
+    "vehide_validation_with_train_dhash_le3": 5,
+    "vehide_validation_parsed": 2139,
+    "vehide_validation_same_train_minute": 1707
+  }
+}

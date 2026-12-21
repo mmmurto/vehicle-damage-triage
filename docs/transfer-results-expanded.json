@@ -1,0 +1,63 @@
+{
+  "fingerprint": "68f2aeff5e35debadc2df71de4cf38590b46f029b9c8fe6e1ccc6f5d007bdba7",
+  "training": 10789,
+  "holdout": 561,
+  "classes": {
+    "broken_lamp": {
+      "train_positive": 1908,
+      "tn": 511,
+      "fp": 7,
+      "fn": 23,
+      "tp": 20,
+      "average_precision": 0.6926948774923666
+    },
+    "missing_part": {
+      "train_positive": 1940,
+      "tn": 518,
+      "fp": 3,
+      "fn": 25,
+      "tp": 15,
+      "average_precision": 0.7104830036115055
+    },
+    "dent": {
+      "train_positive": 3421,
+      "tn": 344,
+      "fp": 42,
+      "fn": 93,
+      "tp": 82,
+      "average_precision": 0.6569042972373125
+    },
+    "tear": {
+      "train_positive": 3066,
+      "tn": 484,
+      "fp": 16,
+      "fn": 46,
+      "tp": 15,
+      "average_precision": 0.34784165319772153
+    },
+    "puncture": {
+      "train_positive": 1524,
+      "tn": 533,
+      "fp": 2,
+      "fn": 23,
+      "tp": 3,
+      "average_precision": 0.2931691226987842
+    },
+    "scratch": {
+      "train_positive": 5381,
+      "tn": 100,
+      "fp": 92,
+      "fn": 89,
+      "tp": 280,
+      "average_precision": 0.8545139982913867
+    },
+    "shattered_glass": {
+      "train_positive": 1669,
+      "tn": 521,
+      "fp": 3,
+      "fn": 18,
+      "tp": 19,
+      "average_precision": 0.7497418927256055
+    }
+  }
+}

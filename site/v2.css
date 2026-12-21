@@ -1,0 +1,157 @@
+#movement {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+#movement p {
+  margin: 5px 0 12px;
+  color: #c7daec;
+}
+#movement b {
+  color: var(--mint);
+}
+#more:not([hidden]) {
+  display: block;
+  margin-top: 12px;
+  color: #b8d4ea;
+  font-size: 14px;
+}
+#matches .arch {
+  position: absolute;
+  height: 9%;
+  border: 3px solid #ffb05d;
+  border-radius: 60%;
+  box-shadow: 0 0 8px black;
+}
+#reroute[hidden] {
+  display: none;
+}
+#msg {
+  margin-top: 12px;
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 36px;
+}
+.tools a {
+  --glow: #59fff1;
+  background: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--glow) 12%, #091425),
+    #0a1426
+  );
+  border: 1px solid color-mix(in srgb, var(--glow) 32%, #152235);
+  padding: 18px;
+  border-radius: 15px;
+  color: var(--dim);
+  font-size: 14px;
+  transition: 0.25s;
+}
+.tools a:nth-child(2) {
+  --glow: #c393ff;
+}
+.tools a:nth-child(3) {
+  --glow: #ffbc65;
+}
+.tools a:nth-child(4) {
+  --glow: #ff749c;
+}
+.tools b {
+  display: block;
+  color: #fff;
+  margin: 10px 0 2px;
+  font-size: 19px;
+}
+.tools small {
+  color: var(--glow);
+}
+.tools a:hover {
+  transform: translateY(-4px);
+  border-color: var(--glow);
+}
+#mode {
+  margin-top: 14px;
+}
+#result small {
+  color: inherit;
+}
+#result h3 {
+  font-size: 26px;
+  letter-spacing: -0.7px;
+  margin-top: 6px;
+}
+#matches section {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+#matches figure {
+  margin: 0;
+}
+#matches .visual {
+  position: relative;
+  padding: 0;
+  border: none;
+}
+#matches .visual img {
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 12px;
+}
+#matches .zone {
+  position: absolute;
+  border: 2px solid #ffbe46;
+  background: #ffbf4615;
+  color: white;
+  text-shadow: 0 1px 3px #000;
+  font: bold 15px Arial;
+}
+#matches .zones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: none;
+}
+#matches .zones button {
+  background: #332819;
+  color: #ffce84;
+  padding: 7px 12px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+#optional {
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+summary {
+  cursor: pointer;
+  color: var(--mint);
+}
+.controls {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.grid {
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .tools {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tools a {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .tools b {
+    font-size: 16px;
+  }
+}
+@media print {
+  .tools,
+  .controls {
+    display: none !important;
+  }
+  #matches section {
+    break-inside: avoid;
+  }
+}

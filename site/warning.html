@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nightshift / Dashboard warning lights</title>
+    <link rel="stylesheet" href="/site/style.css" />
+    <link rel="stylesheet" href="/site/warning.css" />
+    <script defer src="/site/warning.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="logo"><b>///</b> NIGHTSHIFT</a>
+      <nav>
+        <a href="/">← Workspace</a><a href="/site/lab.html">Model results</a>
+      </nav>
+      <small>DRIVER GUIDE</small>
+    </header>
+    <main>
+      <small>01 / INSTRUMENT PANEL</small>
+      <h1>Dashboard <em>lights</em></h1>
+      <p>
+        Park safely before using this guide. Match the symbol and how it behaves
+        after startup.
+      </p>
+      <form id="filters" role="search">
+        <label
+          >Search<input
+            type="search"
+            id="query"
+            placeholder="Try oil, horseshoe, ABS…"
+        /></label>
+        <label
+          >Symbol<select id="symbol">
+            <option value="">All symbols</option>
+          </select></label
+        >
+        <label
+          >State<select id="state">
+            <option value="">Any state</option>
+            <option>Steady</option>
+            <option>Flashing</option>
+          </select></label
+        >
+        <label
+          >Urgency<select id="urgency">
+            <option value="">All levels</option>
+            <option>Stop safely</option>
+            <option>Check now</option>
+            <option>Service soon</option>
+            <option>Indicator</option>
+          </select></label
+        >
+        <button type="reset">Reset</button>
+      </form>
+      <div class="guide">
+        <section aria-label="Symbol matches">
+          <div class="bar">
+            <small id="count" role="status"></small
+            ><span>Select a light →</span>
+          </div>
+          <div id="lights"></div>
+        </section>
+        <article id="detail" tabindex="-1" aria-label="Safety steps" hidden>
+          <div id="advice"></div>
+          <button id="voice" type="button">Read aloud</button>
+          <span id="feedback" role="status"></span>
+          <a href="#filters" id="back">↑ Back to symbols</a>
+        </article>
+      </div>
+      <aside>
+        <strong>Not an exact match?</strong> Symbols, colours and startup checks
+        vary. Follow the vehicle display and owner’s manual first. If unsure,
+        stop somewhere safe and call roadside assistance. For fire or immediate
+        danger, move away from the vehicle and traffic and call emergency
+        services.
+      </aside>
+      <noscript>Enable JavaScript to view symbols and steps.</noscript>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Nightshift / My garage</title
+  ><link rel="stylesheet" href="/site/style.css" /><link
+    rel="stylesheet"
+    href="/site/v2.css"
+  /><style>
+    main {
+      padding: 44px 0;
+    }
+    h1 {
+      font-size: clamp(44px, 6vw, 78px);
+    }
+    .grid {
+      margin-top: 32px;
+    }
+    input,
+    textarea {
+      background: #091528;
+      border: 1px solid #355073;
+      border-radius: 9px;
+      padding: 12px;
+      color: white;
+      font: inherit;
+      width: 100%;
+    }
+    label {
+      display: block;
+      margin: 13px 0 6px;
+      color: #c5d1e7;
+    }
+    form .bar > * {
+      flex: 1;
+      min-width: 0;
+    }
+    #entries section {
+      margin: 18px 0;
+      border-top: 1px solid var(--line);
+      padding: 17px 0;
+      overflow-wrap: anywhere;
+    }
+    section strong {
+      color: #ffca77;
+    }
+    #entries p {
+      white-space: pre-wrap;
+      color: #e0eafa;
+    }
+    button.danger {
+      color: #ffa1ad;
+    }
+    .stats {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .stats b {
+      font-size: 26px;
+      display: block;
+      color: #ff97c3;
+    }
+    .stats div {
+      background: #10213a;
+      border-radius: 12px;
+      padding: 14px 18px;
+      flex: 1;
+    }
+    #entry {
+      border-top: 3px solid #c393ff;
+    }
+    #history {
+      border-top: 3px solid var(--mint);
+    }
+    #message {
+      color: #ffca77;
+    }
+  </style>
+  <header>
+    <a href="/" class="logo"><b>///</b> NIGHTSHIFT</a
+    ><a href="/">← Workspace</a>
+  </header>
+  <main>
+    <small>PERSONAL LOG / LOCAL ONLY</small>
+    <h1>My <em>garage.</em></h1>
+    <p>
+      Track damage, repairs and your experience with each car. Nothing here is a
+      public review or a training label.
+    </p>
+    <div class="stats">
+      <div><small>VEHICLES</small><b id="cars">0</b></div>
+      <div><small>OPEN ISSUES</small><b id="issues">0</b></div>
+      <div><small>REPAIRS LOGGED</small><b id="done">0</b></div>
+    </div>
+    <div class="grid">
+      <article id="entry">
+        <small>01 / ADD AN ENTRY</small>
+        <form autocomplete="off">
+          <label for="car">Car nickname or model</label
+          ><input
+            id="car"
+            required
+            maxlength="64"
+            placeholder="Blue convertible"
+            list="known"
+          /><datalist id="known"></datalist>
+          <div class="bar">
+            <div>
+              <label for="kind">Type</label
+              ><select id="kind">
+                <option>Damage note</option>
+                <option>Owner review</option>
+                <option>Repair</option>
+                <option>Maintenance</option>
+              </select>
+            </div>
+            <div>
+              <label for="day">Date</label
+              ><input id="day" type="date" required />
+            </div>
+          </div>
+          <label for="part">Area</label
+          ><select id="part">
+            <option>Exterior</option>
+            <option>Interior</option>
+            <option>Wheels & tires</option>
+            <option>Glass</option>
+            <option>Dashboard</option>
+            <option>General</option></select
+          ><label for="stars">Owner rating · optional</label
+          ><select id="stars">
+            <option value="">No rating</option>
+            <option>★★★★★</option>
+            <option>★★★★</option>
+            <option>★★★</option>
+            <option>★★</option>
+            <option>★</option></select
+          ><label for="note">Notes</label
+          ><textarea
+            id="note"
+            required
+            maxlength="1500"
+            rows="4"
+            placeholder="What changed? Which part? How was the repair?"
+          ></textarea>
+          <p>
+            Stored only in this browser on this computer. Avoid names, plates
+            and VINs. Clearing site data erases the log.
+          </p>
+          <button class="cta">Save to this browser →</button>
+          <p role="status" id="message"></p>
+        </form>
+      </article>
+      <article id="history">
+        <div class="bar">
+          <small>02 / HISTORY</small
+          ><button id="download">Export JSON ↓</button>
+        </div>
+        <label for="search">Search your entries</label
+        ><input id="search" placeholder="Car, area or text" />
+        <div id="entries"></div>
+      </article>
+    </div>
+  </main>
+  <script src="/site/garage.js"></script>
+</html>
