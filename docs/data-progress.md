@@ -8,6 +8,12 @@
 - At a reproducible stage of development, scripts/group_audit.py scanned the two complete archives and 1,170 Open Images files. 16,744 distinct byte strings, 289 repeated-byte entries. Four 16-bit buckets on 64-bit luminance dHash screen pairs at Hamming distance ≤3. In v2, 5 validation files had at least one possible visually similar training match. 1,707 of 2,139 validation files with parseable time shared a minute with training. Neither proves identity. Review pairs privately and group related photos before future testing. Do not use the publisher split as proof of independence.
 - scripts/progress.py records successfully decoded image counts and SHA-256 distinct files in an incremental local cache. Rebuild that cache after removing or replacing sources. Near duplicates and non-passenger cars have **not** been removed from the displayed candidate count. No independent vehicle count. Use scripts/raw_inventory.py for a fresh file-level CSV, scripts/group_audit.py for local review pairs.
 
+## Fixed candidate queue
+
+[Screening snapshot](screening-2026-12-21.json): 21,070 files were hashed in a fixed manifest, including 5,207 Open Images downloads. Of those 21,070, 20,781 were byte-distinct. Rather than keep an arbitrary version of any suspected duplicate, quarantine **all** 765 entries in flagged pairs from the original 21,070, including repeats. This leaves **20,305 candidates**. Require full decoding, dimensions ≥240 on each side, distinct hashes and a matching credit record for each Open Images ID. The result is a queue for review, not a labelled dataset. Do not subtract the repeated entries twice.
+
+Run scripts/group_audit.py, then scripts/progress.py, then scripts/screen.py, in order, to make a fresh snapshot. The private data/raw/screened-candidates.csv contains paths and needs_manual_review flags. Ongoing downloads change the next snapshot; the frozen aggregate includes a digest over the ordered candidate hashes. Do not count the growing live inventory as a separate source. Hash similarity misses some alterations and can flag unrelated photographs.
+
 ## Historical snapshot — partial, not a training set
 
 No cached ZIP found under CherryStudio Data/Agents. Public, unauthenticated transfers timed out or stalled. Snapshot of ignored `data/raw/`:

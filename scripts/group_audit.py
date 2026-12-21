@@ -43,7 +43,12 @@ counts = collections.Counter()
 pairs = collections.Counter()
 flagged = set()
 overlap = set()
-with (raw / "review_pairs.csv").open("w", newline="", encoding="utf8") as f:
+with (
+    (raw / "review_pairs.csv").open("w", newline="", encoding="utf8") as f,
+    (raw / "hash-snapshot.csv").open("w", newline="", encoding="utf8") as manifest,
+):
+    inventory = csv.writer(manifest)
+    inventory.writerow(["source", "file", "sha256"])
     w = csv.writer(f)
     w.writerow(["source_a", "name_a", "source_b", "name_b", "reason", "distance"])
     for source, name, data in images():
@@ -53,6 +58,7 @@ with (raw / "review_pairs.csv").open("w", newline="", encoding="utf8") as f:
             h = dhash(data)
         except OSError:
             continue
+        inventory.writerow([source, name, key.hex()])
         counts[source] += 1
         if i % 1000 == 0:
             print(i, flush=True)
