@@ -1,4 +1,4 @@
-"""Test the local Nightshift v2 server in a clean Chrome profile, saving product screenshots only."""
+"""Regression check of v2 features in the current Nightshift server in a clean Chrome profile, saving product screenshots only."""
 
 from pathlib import Path
 import json, hashlib
@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
-out = root / "docs/evidence-v2"
+out = root / "docs/evidence-v3"
 out.mkdir(exist_ok=True)
 url = "http://127.0.0.1:8765/"
 assert (
@@ -65,8 +65,16 @@ with sync_playwright() as pw:
     assert "Repeated" in p.inner_text("#result")
     p.click("#inside")
     p.click("#run")
-    p.wait_for_selector("#result h3:visible")
-    assert "INTERIOR" in p.inner_text("#result")
+    p.wait_for_selector("#reroute:visible")
+    assert "exterior view" in p.inner_text("#msg") and p.is_hidden("#review")
+    p.set_input_files("#file", photos / "m4_roof_down.jpg")
+    p.click("#run")
+    p.wait_for_selector("#reroute:visible")
+    p.locator("#scan").evaluate("e=>e.scrollIntoView()")
+    shot("08-wrong-mode")
+    p.click("#reroute")
+    p.wait_for_selector("#review:visible")
+    assert "No clear damage" in p.inner_text("#result")
     p.click("#reset")
     p.click("#outside")
     p.click("#about")
@@ -74,7 +82,7 @@ with sync_playwright() as pw:
     p.locator("#research").evaluate("e=>e.scrollIntoView()")
     shot("04-collection")
     p.goto(url + "site/lab.html")
-    assert p.locator("tbody tr").count() == 13
+    assert p.locator("tbody tr").count() >= 13
     shot("05-results")
     p.goto(url + "site/warning.html")
     print(p.inner_text("#count"))

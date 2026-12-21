@@ -43,10 +43,31 @@ total = n + m
 retries = d["retry"] + c["retry"]
 dent = load("minor-dent-check.json")
 tested = dent["screened_test_and_valid_with_dent"]
+view = load("view-development.json")
+
+
+def routing(label, key):
+    r = view[key]
+    results = r["visible_results"]
+    counts = [
+        sum(n for name, n in results.items() if name.startswith(prefix))
+        for prefix in ["Yes", "No clear", "Unclear", "Possible", "blocked"]
+    ]
+    assert sum(counts) == r["photos"]
+    return (
+        "<tr><th>"
+        + label
+        + "</th>"
+        + "".join("<td>" + str(v) + "</td>" for v in counts)
+        + "</tr>"
+    )
+
+
 body = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nightshift | Model lab</title><link rel="stylesheet" href="/site/style.css">
 <style>article{{margin-bottom:22px}}.scroll{{overflow:auto}}table{{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}}th,td{{padding:12px;text-align:right;border-bottom:1px solid var(--line)}}th:first-child{{text-align:left}}thead{{color:var(--dim);font-size:14px}}td:last-child{{color:#ffc26f}}.metrics{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}}.metrics div{{background:#0a162a;border:1px solid var(--line);border-radius:14px;padding:16px}}strong{{color:#8efde9;display:block;font-size:32px}}main{{padding:34px 0}}h1{{font-size:clamp(38px,5vw,60px)}}h2{{font-size:25px}}@media(max-width:650px){{.metrics{{grid-template-columns:1fr}}}}</style>
-<header><a href="/" class="logo"><b>///</b> NIGHTSHIFT</a><a href="/">← Photo workspace</a></header><main><small>MODEL LAB / RESEARCH PROTOTYPE</small><h1>What did the AI <em>get right?</em></h1><p>Four different checks. None measures whether a vehicle is safe to drive.</p>
-<article><small>01 / SINGLE PHOTO · {total} IMAGES</small><h2>Did the website detect visible damage?</h2>
+<header><a href="/" class="logo"><b>///</b> NIGHTSHIFT</a><a href="/">← Photo workspace</a></header><main><small>MODEL LAB / RESEARCH PROTOTYPE</small><h1>What did the AI <em>get right?</em></h1><p>Development checks only. None establishes whether a vehicle can move or is safe to drive.</p>
+<article><small>V3 / PHOTO TYPE CHECK · SAME {total} IMAGES</small><h2>What changed with the view check?</h2><p>Exterior mode now checks the scene before analysis. Blocked means uncertain or a different view, not an undamaged vehicle.</p><div class="scroll"><table><thead><tr><th>Reference</th><th>Damage flagged</th><th>No clear damage</th><th>Unclear</th><th>Clearance cue only</th><th>Blocked</th></tr></thead><tbody>{routing("Damage", "damage")}{routing("Intact", "clean")}</tbody></table></div><p>This panel does not contain verified suspension or movement labels. Two user examples and two cabin photos helped develop the new checks; they are not independent accuracy evidence.</p></article>
+<article><small>V2 / HISTORICAL SINGLE PHOTO · {total} IMAGES</small><h2>Did the website detect visible damage?</h2>
 <div class="metrics"><div><strong>{pct(d["yes"], n)}</strong>Damaged photos flagged</div><div><strong>{pct(c["no"], m)}</strong>Intact photos called clear</div><div><strong>{pct(retries, total)}</strong>Unclear · needs another look</div></div>
 <div class="scroll"><table><thead><tr><th>Reference</th><th>Yes</th><th>No clear damage</th><th>Unclear</th></tr></thead><tbody><tr><th>Damage ({n})</th><td>{d["yes"]}</td><td>{d["no"]}</td><td>{d["retry"]}</td></tr><tr><th>Intact ({m})</th><td>{c["yes"]}</td><td>{c["no"]}</td><td>{c["retry"]}</td></tr></tbody></table></div><p>All photos counted, including retries. The VehiDE damage photos often show close-ups. The Stanford Cars controls, selected by the Çekicin benchmark authors, mostly show whole vehicles. This difference can inflate results. The rules were revised on this set. Unclear answers fell from 87 to 30, but damaged views called clear rose from 7 to 14. This is not a blind test.</p></article>
 <article><small>02 / TRAINED IMAGE CLASSIFIER · {current["holdout"]} PHOTOS</small><h2>Which damage labels were found?</h2><p>Fit on {current["training"]:,} photos and tuned on {current["validation"]:,} separate photos. Compared with the earlier model on the same development set. Each image may have several labels.</p>{table(current, True)}<p>Precision: how often a suggested tag was correct. Recall: how often a labelled condition was found. F1 balances both. Better recall can mean more false alarms.</p></article>
