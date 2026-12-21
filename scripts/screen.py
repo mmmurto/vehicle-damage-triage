@@ -31,6 +31,20 @@ with sqlite3.connect(local / "decoded.db") as db:
             "select source,name,sha,width,height from files"
         )
     }
+if (raw / "expand_credits.csv").exists():
+    with (raw / "expand_credits.csv").open(encoding="utf8", newline="") as f:
+        for row in csv.DictReader(f):
+            if (
+                row["License"] == "https://creativecommons.org/licenses/by/2.0/"
+                and row["Height"]
+            ):
+                name = row["ImageID"] + ".jpg"
+                credits.add(name)
+                decoded["extension", name] = (
+                    row["SHA256"],
+                    int(row["Width"]),
+                    int(row["Height"]),
+                )
 counts = collections.Counter()
 reasons = collections.Counter()
 seen = set()
@@ -43,7 +57,7 @@ with (raw / "screened-candidates.csv").open("w", encoding="utf8", newline="") as
         if key in flagged:
             reasons["hash_pair"] += 1
             continue
-        if source == "open" and name not in credits:
+        if source in ("open", "extension") and name not in credits:
             reasons["missing_credit"] += 1
             continue
         detail = decoded.get((source, name))
@@ -71,4 +85,13 @@ report = dict(
     screen=audit,
 )
 print(report)
+if "extension" in audit["sources"]:
+    summary = dict(
+        distinct=audit["byte_distinct"],
+        open=audit["sources"]["open"] + audit["sources"]["extension"],
+        screened=len(seen),
+        updated=report["local_time"],
+        setAside=sum(reasons.values()),
+    )
+    (local / "extension-summary.json").write_text(json.dumps(summary))
 (local / "screening.json").write_text(json.dumps(report, indent=2) + "\n")

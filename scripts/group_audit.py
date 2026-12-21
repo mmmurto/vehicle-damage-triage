@@ -20,6 +20,8 @@ def images():
                     yield source, name, z.read(name)
     for path in sorted((raw / "open_cars").glob("*.jpg")):
         yield "open", path.name, path.read_bytes()
+    for path in sorted((raw / "open_train").glob("*.jpg")):
+        yield "extension", path.name, path.read_bytes()
 
 
 def dhash(data):
