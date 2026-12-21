@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nightshift | Model evidence</title><link rel="stylesheet" href="/site/style.css">
+<style>table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:14px;border-bottom:1px solid #253958}th:first-child{text-align:left}thead{color:var(--dim);font-size:14px}progress{width:100px;margin-right:12px}article{overflow:auto}td:nth-child(4){color:var(--mint)}td:nth-child(5){color:#ffb787}h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.04em;margin:12px 0}main{padding:42px 0}.grid{margin-top:20px}article p:last-child{margin-bottom:0}@media print{body,td,thead,small,p,td:nth-child(n){color:black}header{display:none}article{background:white}table{font-size:10px}td,th{padding:5px}}</style>
+<header><a href="/" class="logo"><b>///</b> NIGHTSHIFT</a><a href="/">← Back to workspace</a></header><main>
+<small>MODEL LAB &nbsp; / &nbsp; VEHIDE V2 &nbsp; • &nbsp; INTERNAL PILOT</small>
+<h2>What did the model <em>miss?</em></h2>
+<p>Two training runs. Same 561 held-out photos. Each photo can have several types of damage.</p>
+<article><small>01 / DAMAGE LABELS &nbsp; • &nbsp; FIXED SCORE THRESHOLD 0.5</small>
+<p>Run A used 1,639 training photos. Run B used 10,789. The last four columns describe Run B.</p>
+<table><thead><tr><th>Visible label</th><th>Labelled</th><th>A found</th><th>B found</th><th>Missed</th><th>False alarms</th><th>Precision</th><th>Recall</th></tr></thead><tbody><tr><th>Broken Lamp</th><td>43</td>
+    <td>11</td><td>20</td><td>23</td><td>7</td><td>74.1%</td>
+    <td><progress aria-label="Recall" value="20" max="43"></progress> 46.5%</td></tr><tr><th>Missing Part</th><td>40</td>
+    <td>14</td><td>15</td><td>25</td><td>3</td><td>83.3%</td>
+    <td><progress aria-label="Recall" value="15" max="40"></progress> 37.5%</td></tr><tr><th>Dent</th><td>175</td>
+    <td>70</td><td>82</td><td>93</td><td>42</td><td>66.1%</td>
+    <td><progress aria-label="Recall" value="82" max="175"></progress> 46.9%</td></tr><tr><th>Tear</th><td>61</td>
+    <td>6</td><td>15</td><td>46</td><td>16</td><td>48.4%</td>
+    <td><progress aria-label="Recall" value="15" max="61"></progress> 24.6%</td></tr><tr><th>Puncture</th><td>26</td>
+    <td>0</td><td>3</td><td>23</td><td>2</td><td>60.0%</td>
+    <td><progress aria-label="Recall" value="3" max="26"></progress> 11.5%</td></tr><tr><th>Scratch</th><td>369</td>
+    <td>300</td><td>280</td><td>89</td><td>92</td><td>75.3%</td>
+    <td><progress aria-label="Recall" value="280" max="369"></progress> 75.9%</td></tr><tr><th>Shattered Glass</th><td>37</td>
+    <td>13</td><td>19</td><td>18</td><td>3</td><td>86.4%</td>
+    <td><progress aria-label="Recall" value="19" max="37"></progress> 51.4%</td></tr></tbody></table>
+<p>Precision: how often a warning matched the label. Recall: how much of the labelled damage the model found.</p></article>
+<div class="grid"><article><small>02 / METHOD</small><p>Frozen CLIP image features with seven linear classifiers. One filename date was held out. Related cars could still appear in both groups.</p></article>
+<article><small>03 / LIMITS</small><p>These are damage labels, not inspection outcomes. A missed label does not mean the car is safe. No expert action accuracy has been measured.</p></article></div></main></html>

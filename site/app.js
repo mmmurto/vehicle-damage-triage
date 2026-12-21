@@ -1,0 +1,327 @@
+"use strict";
+const $ = (id) => document.getElementById(id),
+  make = (tag, txt) => {
+    const e = document.createElement(tag);
+    e.textContent = txt;
+    return e;
+  };
+for (let i = 0; i < 36; i++) {
+  const x = i * 22,
+    h = 40 + ((i * 79) % 144);
+  $("city").insertAdjacentHTML(
+    "beforeend",
+    `<g opacity=".7"><rect x="${x}" y="${233 - h}" width="20" height="${h}" fill="#0a162d"/><rect x="${x}" y="${233 - h}" width="20" height="${h}" fill="url(#windows)"/><path stroke="#4e6ac0" d="M${x + 9} ${233 - h}v-22"/></g>`,
+  );
+  $("road").insertAdjacentHTML(
+    "beforeend",
+    `<path d="M370 210L${(i - 18) * 90 + 370} 380"/>`,
+  );
+}
+for (let y = 3; y < 160; y *= 1.53)
+  $("road").insertAdjacentHTML("beforeend", `<path d="M0 ${230 + y}h740"/>`);
+fetch("/health")
+  .then((r) => r.json())
+  .then((r) => ($("status").textContent = "● LOCAL / " + r.model))
+  .catch(() => ($("status").textContent = "Offline"));
+let items = [],
+  answers = [],
+  generation = 0,
+  report = null;
+$("exit").onclick = () => $("viewer").close();
+async function progress() {
+  const r = await fetch("/progress");
+  const d = await r.json();
+  if (!d.distinct) return;
+  $("research").hidden = false;
+  $("total").textContent =
+    d.distinct.toLocaleString("en") + " distinct candidate files";
+  $("progress").value = d.distinct;
+  $("sources").textContent =
+    "Decoded files before deduplication: VehiDE " +
+    (d.vehide || 0) +
+    " · Minor Dent " +
+    (d.dent || 0) +
+    " · Open Images " +
+    (d.open || 0) +
+    " / Last audit: " +
+    d.updated;
+}
+progress();
+setInterval(progress, 90000);
+const options = ["Unknown", "Front", "Rear", "Left", "Right", "Close-up"];
+const checks = [
+  "Flat or shredded tire",
+  "Wheel pushed out of place",
+  "Crushed roof or frame",
+  "Glass blocks the driver’s view",
+  "Possible leak, hidden impact or other concern",
+  "Unclear or missing views / 50–50 case",
+  "Only small surface marks visible",
+  "No damage visible in the supplied views",
+  "I checked all four sides, wheels, glass and impact area in clear views of the same car",
+];
+const flags = checks.map((label, i) => {
+  const el = make("label", ""),
+    c = document.createElement("input");
+  c.type = "checkbox";
+  c.onchange = () => {
+    if (i === 6 || i === 7) {
+      flags[13 - i].checked = false;
+      if (flags.slice(0, 4).some((h) => h.checked)) c.checked = false;
+    }
+    if (i < 4 && c.checked) {
+      flags[6].checked = false;
+      flags[7].checked = false;
+    }
+    decide();
+  };
+  el.append(c, label);
+  $("checks").append(el);
+  return c;
+});
+function invalidate() {
+  generation++;
+  report = null;
+  answers = [];
+  flags.forEach((c) => (c.checked = false));
+  $("review").hidden = true;
+  $("wait").hidden = false;
+  $("msg").textContent = "";
+  $("run").disabled = !items.length;
+  $("run").textContent = "Analyse photos →";
+  window.speechSynthesis?.cancel();
+}
+function draw() {
+  invalidate();
+  $("count").textContent = items.length + " / 8";
+  $("thumbs").replaceChildren();
+  items.forEach((item, i) => {
+    const el = make("div", ""),
+      img = new Image(),
+      sel = make("select", ""),
+      del = make("button", "×");
+    img.src = item.url;
+    img.tabIndex = 0;
+    img.onclick = () => {
+      $("full").src = item.url;
+      $("viewer").showModal();
+    };
+    img.onkeydown = (e) => {
+      if (e.key === "Enter") img.click();
+    };
+    img.alt = "Photo " + (i + 1);
+    del.ariaLabel = "Remove photo " + (i + 1);
+    sel.ariaLabel = "Photo " + (i + 1) + " angle";
+    options.forEach((x) => sel.add(new Option(x, x)));
+    sel.value = item.angle;
+    sel.onchange = () => {
+      item.angle = sel.value;
+      flags[8].checked = false;
+      decide();
+    };
+    del.onclick = () => {
+      URL.revokeObjectURL(item.url);
+      items.splice(i, 1);
+      draw();
+    };
+    el.append(img, del, sel);
+    $("thumbs").append(el);
+  });
+}
+function add(files) {
+  const errors = [];
+  for (const f of files) {
+    if (items.length === 8) {
+      errors.push("Maximum 8 photos.");
+      break;
+    }
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
+      f.size > 10485760
+    ) {
+      errors.push("Use JPEG, WebP or PNG up to 10 MB.");
+      continue;
+    }
+    items.push({ f, url: URL.createObjectURL(f), angle: "Unknown" });
+  }
+  draw();
+  $("msg").textContent = errors.join(" ");
+}
+$("file").onchange = (e) => {
+  add(e.target.files);
+  e.target.value = "";
+};
+$("drop").ondragover = (e) => {
+  e.preventDefault();
+  $("drop").classList.add("active");
+};
+$("drop").ondragleave = () => $("drop").classList.remove("active");
+$("drop").ondrop = (e) => {
+  e.preventDefault();
+  $("drop").classList.remove("active");
+  add(e.dataTransfer.files);
+};
+function reset() {
+  items.forEach((i) => URL.revokeObjectURL(i.url));
+  items = [];
+  $("roof").selectedIndex = 0;
+  draw();
+}
+$("reset").onclick = reset;
+$("roof").onchange = () => decide();
+$("about").onclick = () => document.querySelector("dialog").showModal();
+$("close").onclick = () => document.querySelector("dialog").close();
+async function run() {
+  invalidate();
+  const g = generation;
+  const results = [];
+  $("run").disabled = true;
+  try {
+    for (const item of items) {
+      $("run").textContent =
+        `Checking view ${results.length + 1} of ${items.length}…`;
+      const r = await fetch("/analyse", {
+        method: "POST",
+        headers: { "X-Nightshift": "local" },
+        body: item.f,
+      });
+      if (!r.ok)
+        throw Error(
+          "Cannot read this image. Check format, size and resolution (max 24 MP).",
+        );
+      results.push(await r.json());
+      if (g !== generation) return;
+    }
+    answers = results;
+    $("matches").replaceChildren(
+      make("h3", "AI suggestions · verify each one"),
+    );
+    answers.forEach((a, i) => {
+      const box = make("div", `${i + 1} / ${a.match}`);
+      box.append(
+        make("p", [...a.warnings, a.extra?.label].filter(Boolean).join(" · ")),
+      );
+      $("matches").append(box);
+    });
+    $("wait").hidden = true;
+    $("review").hidden = false;
+    decide();
+    if (innerWidth < 851) $("output").scrollIntoView();
+  } catch (e) {
+    if (g === generation) $("msg").textContent = e.message;
+  } finally {
+    if (g === generation) {
+      $("run").disabled = false;
+      $("run").textContent = "Analyse again →";
+    }
+  }
+}
+$("run").onclick = run;
+function decide() {
+  if (!answers.length) return;
+  window.speechSynthesis?.cancel();
+  const yes = flags.map((f) => f.checked),
+    danger = checks.slice(0, 4).filter((_, i) => yes[i]);
+  const missing = options
+    .slice(1, 5)
+    .filter((x) => !items.some((i) => i.angle === x));
+  const reasons = [];
+  if (missing.length) reasons.push("Missing angles: " + missing.join(", "));
+  if (new Set(answers.map((a) => a.id)).size !== answers.length)
+    reasons.push("Repeated photo detected");
+  if (answers.some((a) => a.warnings.length))
+    reasons.push("Unresolved AI or photo quality warning");
+  if (yes[4] || yes[5]) reasons.push("You marked an unresolved concern");
+  if (!yes[8] || !(yes[6] || yes[7])) reasons.push("Human review incomplete");
+  let category = "Inspection required",
+    reason = reasons.join(". "),
+    next =
+      "Arrange a hands-on check before driving. Add missing views if possible.",
+    color = "#ffce83";
+  if (danger.length) {
+    category = "Do not drive";
+    reason = "You reported: " + danger.join("; ");
+    next = "Get professional assistance before driving.";
+    color = "#ff8197";
+  } else if (!reasons.length) {
+    category = "Low visible concern";
+    reason = "Reviewer: " + checks[yes[6] ? 6 : 7];
+    next =
+      "Roadworthiness was not verified. Seek an inspection for any doubts.";
+    color = "var(--mint)";
+  }
+  report = {
+    created: new Date().toISOString(),
+    model: "CLIP ViT-B/32 + optional VehiDE ridge probes",
+    category,
+    reason,
+    next,
+    scope:
+      "Human-assisted visual research only. No mechanical safety verification.",
+    roof: $("roof").value,
+    observations: checks.filter((_, i) => yes[i]),
+    views: answers.map((a, i) => ({ ...a, angle: items[i].angle })),
+  };
+  $("result").style.color = color;
+  $("result").replaceChildren(
+    make("small", "HUMAN-ASSISTED REVIEW"),
+    make("h3", category),
+    make("p", reason + ". " + next),
+  );
+  if ($("roof").selectedIndex === 2)
+    $("result").append(
+      make(
+        "p",
+        "An open convertible roof alone is not damage. Check for bent metal and glass damage.",
+      ),
+    );
+}
+$("print").onclick = () => window.print();
+$("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
+  );
+  a.download = "nightshift-case.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("speak").onclick = () => {
+  const voice = window.speechSynthesis
+    ?.getVoices()
+    .find((v) => v.localService && v.lang.startsWith("en"));
+  if (!voice) {
+    $("speak").textContent = "No local English voice";
+    return;
+  }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(
+    [report.category, report.reason, report.next].join(". "),
+  );
+  u.voice = voice;
+  speechSynthesis.speak(u);
+};
+for (const [key, name] of Object.entries({
+  m4_roof_down: "BMW M4 · open roof",
+  suv_roof_crush: "CR-V · crushed roof",
+  flat_tire: "Flat tire",
+  front_damage: "Front impact",
+})) {
+  const b = make("button", name),
+    im = new Image();
+  im.src = "/example/" + key + ".jpg";
+  im.alt = "";
+  b.prepend(im);
+  b.onclick = async () => {
+    reset();
+    const g = generation;
+    const r = await fetch(im.src);
+    const blob = await r.blob();
+    if (g !== generation) return;
+    add([blob]);
+    if (key === "m4_roof_down") $("roof").selectedIndex = 2;
+    $("scan").scrollIntoView();
+    await run();
+  };
+  $("cards").append(b);
+}

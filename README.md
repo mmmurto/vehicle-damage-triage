@@ -2,6 +2,10 @@
 
 Dissertation research workspace. Started 2026-11-15.
 
+## Working localhost prototype: Nightshift
+
+Start with [the website guide](docs/localhost.md). See [screenshots](docs/evidence/), [data audit](docs/data-progress.md), and [expanded image-level pilot results](docs/transfer-results-expanded.json). No expert action model or roadworthiness claim. Raw images and fitted models are local only.
+
 ## What this is
 
 A computer-vision system that reads photos of a damaged passenger car and outputs one of
