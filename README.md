@@ -2,7 +2,11 @@
 
 Dissertation research workspace. Started 2026-11-15.
 
-## Working localhost prototype: Nightshift
+## Current prototype: Nightshift v2
+
+[Single-photo instructions, evidence and reproducibility](docs/nightshift-v2.md) · [Screenshots](docs/evidence-v2/) · [Screening audit](docs/screening-expanded.json) · [Training](docs/training-v2.md). The default website answers a **visible damage** question, not permission to drive. The independent review form retains the proposal’s three actions. The earlier four-view rule below is historical.
+
+## Previous localhost prototype: Nightshift v1
 
 Start with [the website guide](docs/localhost.md). See [screenshots](docs/evidence/), [data audit](docs/data-progress.md), and [expanded image-level pilot results](docs/transfer-results-expanded.json). No expert action model or roadworthiness claim. Raw images and fitted models are local only.
 

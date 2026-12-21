@@ -36,6 +36,12 @@ async function progress() {
   $("total").textContent =
     d.distinct.toLocaleString("en") + " distinct candidate files";
   $("progress").value = d.distinct;
+  $("screened").textContent = d.screened
+    ? d.screened.toLocaleString("en") +
+      " candidates after screening · " +
+      d.setAside +
+      " files set aside"
+    : "";
   $("sources").textContent =
     "Decoded files before deduplication: VehiDE " +
     (d.vehide || 0) +
@@ -58,7 +64,6 @@ const checks = [
   "Unclear or missing views / 50–50 case",
   "Only small surface marks visible",
   "No damage visible in the supplied views",
-  "I checked all four sides, wheels, glass and impact area in clear views of the same car",
 ];
 const flags = checks.map((label, i) => {
   const el = make("label", ""),
@@ -116,7 +121,7 @@ function draw() {
     sel.value = item.angle;
     sel.onchange = () => {
       item.angle = sel.value;
-      flags[8].checked = false;
+
       decide();
     };
     del.onclick = () => {
@@ -167,6 +172,18 @@ function reset() {
   $("roof").selectedIndex = 0;
   draw();
 }
+function changeMode(mode) {
+  $("mode").value = mode;
+  $("roof").hidden = mode === "cabin";
+  $("modeNote").textContent =
+    mode === "cabin"
+      ? "Experimental CLIP matching only. Use one clear photo of a seat, dashboard or trim. No mechanical checks."
+      : "One photo is enough. Add more views only if useful.";
+  invalidate();
+}
+$("mode").onchange = () => changeMode($("mode").value);
+$("inside").onclick = () => changeMode("cabin");
+$("outside").onclick = () => changeMode("exterior");
 $("reset").onclick = reset;
 $("roof").onchange = () => decide();
 $("about").onclick = () => document.querySelector("dialog").showModal();
@@ -180,7 +197,7 @@ async function run() {
     for (const item of items) {
       $("run").textContent =
         `Checking view ${results.length + 1} of ${items.length}…`;
-      const r = await fetch("/analyse", {
+      const r = await fetch("/analyse?mode=" + $("mode").value, {
         method: "POST",
         headers: { "X-Nightshift": "local" },
         body: item.f,
@@ -193,15 +210,32 @@ async function run() {
       if (g !== generation) return;
     }
     answers = results;
-    $("matches").replaceChildren(
-      make("h3", "AI suggestions · verify each one"),
-    );
+    $("matches").replaceChildren();
     answers.forEach((a, i) => {
-      const box = make("div", `${i + 1} / ${a.match}`);
-      box.append(
-        make("p", [...a.warnings, a.extra?.label].filter(Boolean).join(" · ")),
+      const card = make("section", "");
+      const r = finding(a);
+      card.append(
+        make(
+          "small",
+          `PHOTO ${i + 1} · ${r.status === "retry" ? "UNCLEAR" : r.status.toUpperCase()}`,
+        ),
+        make(
+          "h3",
+          r.labels.length
+            ? r.labels.join(" · ")
+            : r.status === "retry"
+              ? "Another look needed"
+              : "No clear damage detected",
+        ),
+        make("p", "Closest scene match: " + a.match + " (not a diagnosis)"),
+        illustrated(items[i], a),
       );
-      $("matches").append(box);
+      r.labels.forEach((n) => {
+        if (advice[n] && (r.serious || answers.length > 1))
+          card.append(make("p", advice[n]));
+      });
+      r.notes.forEach((t) => card.append(make("p", t)));
+      $("matches").append(card);
     });
     $("wait").hidden = true;
     $("review").hidden = false;
@@ -220,55 +254,42 @@ $("run").onclick = run;
 function decide() {
   if (!answers.length) return;
   window.speechSynthesis?.cancel();
-  const yes = flags.map((f) => f.checked),
-    danger = checks.slice(0, 4).filter((_, i) => yes[i]);
-  const missing = options
-    .slice(1, 5)
-    .filter((x) => !items.some((i) => i.angle === x));
-  const reasons = [];
-  if (missing.length) reasons.push("Missing angles: " + missing.join(", "));
-  if (new Set(answers.map((a) => a.id)).size !== answers.length)
-    reasons.push("Repeated photo detected");
-  if (answers.some((a) => a.warnings.length))
-    reasons.push("Unresolved AI or photo quality warning");
-  if (yes[4] || yes[5]) reasons.push("You marked an unresolved concern");
-  if (!yes[8] || !(yes[6] || yes[7])) reasons.push("Human review incomplete");
-  let category = "Inspection required",
-    reason = reasons.join(". "),
-    next =
-      "Arrange a hands-on check before driving. Add missing views if possible.",
-    color = "#ffce83";
-  if (danger.length) {
-    category = "Do not drive";
-    reason = "You reported: " + danger.join("; ");
-    next = "Get professional assistance before driving.";
-    color = "#ff8197";
-  } else if (!reasons.length) {
-    category = "Low visible concern";
-    reason = "Reviewer: " + checks[yes[6] ? 6 : 7];
-    next =
-      "Roadworthiness was not verified. Seek an inspection for any doubts.";
-    color = "var(--mint)";
-  }
+  const { category, reason, next, color, rows } = verdict(
+    answers,
+    flags.map((f) => f.checked),
+    checks,
+  );
   report = {
     created: new Date().toISOString(),
-    model: "CLIP ViT-B/32 + optional VehiDE ridge probes",
+    model: answers[0].cabin
+      ? "CLIP cabin prompts"
+      : answers[0].detector
+        ? "CLIP + YOLO11 + optional VehiDE cues"
+        : "CLIP + optional VehiDE cues",
+    findings: rows,
     category,
     reason,
     next,
     scope:
       "Human-assisted visual research only. No mechanical safety verification.",
-    roof: $("roof").value,
-    observations: checks.filter((_, i) => yes[i]),
+    roof: answers[0].cabin ? null : $("roof").value,
+    observations: checks.filter((_, i) => flags[i].checked),
     views: answers.map((a, i) => ({ ...a, angle: items[i].angle })),
   };
   $("result").style.color = color;
   $("result").replaceChildren(
-    make("small", "HUMAN-ASSISTED REVIEW"),
+    make(
+      "small",
+      answers[0].cabin
+        ? "INTERIOR · EXPERIMENTAL MATCH"
+        : "VISIBLE DAMAGE DETECTED?",
+    ),
     make("h3", category),
-    make("p", reason + ". " + next),
+    make("p", reason),
+    make("p", next),
+    make("p", "Photos only · not a roadworthiness check."),
   );
-  if ($("roof").selectedIndex === 2)
+  if ($("roof").selectedIndex === 2 && !answers[0].cabin)
     $("result").append(
       make(
         "p",
@@ -296,7 +317,12 @@ $("speak").onclick = () => {
   }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(
-    [report.category, report.reason, report.next].join(". "),
+    [
+      report.category,
+      report.reason,
+      report.next,
+      "This is a photo check only.",
+    ].join(". "),
   );
   u.voice = voice;
   speechSynthesis.speak(u);
@@ -314,6 +340,7 @@ for (const [key, name] of Object.entries({
   b.prepend(im);
   b.onclick = async () => {
     reset();
+    changeMode("exterior");
     const g = generation;
     const r = await fetch(im.src);
     const blob = await r.blob();

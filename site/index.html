@@ -5,6 +5,7 @@
     content="width=device-width, initial-scale=1"
   /><title>Nightshift / Vehicle vision lab</title
   ><link rel="stylesheet" href="/site/style.css" />
+  <link rel="stylesheet" href="/site/v2.css" />
   <header>
     <a href="/" class="logo"><b>///</b> NIGHTSHIFT</a>
     <nav>
@@ -96,6 +97,21 @@
         <a class="cta" href="#scan">Start a check &nbsp; ↓</a>
       </div>
     </section>
+    <section class="tools" id="tools">
+      <a href="#scan" id="outside"
+        ><small>01 / VISION</small><b>Exterior scan ↘</b>Locate damage in a
+        photo</a
+      ><a href="#scan" id="inside"
+        ><small>02 / CABIN</small><b>Interior check ↘</b>Trim, scuffs &
+        upholstery</a
+      ><a href="/site/warning.html"
+        ><small>03 / DASH</small><b>Warning lights ↗</b>Identify symbols & next
+        steps</a
+      ><a href="/site/garage.html"
+        ><small>04 / LOGBOOK</small><b>My garage ↗</b>Owner notes & repair
+        history</a
+      >
+    </section>
     <section id="scan">
       <div class="bar">
         <h2>Photo workspace</h2>
@@ -106,6 +122,13 @@
           <div class="bar">
             <small>01 / INPUT</small><span id="count">0 / 8</span>
           </div>
+          <select id="mode" aria-label="Scan type">
+            <option value="exterior">Exterior · damage detection</option>
+            <option value="cabin">Interior · experimental scene match</option>
+          </select>
+          <p id="modeNote">
+            One photo is enough. Add more views only if useful.
+          </p>
           <label id="drop"
             ><strong>＋</strong><b>Drop photos or browse</b
             ><span>JPEG, PNG, WebP · 10 MB each</span
@@ -116,10 +139,7 @@
               accept="image/jpeg,image/png,image/webp"
           /></label>
           <div id="thumbs"></div>
-          <p>
-            Use front, rear, left and right views. Add a close-up and the area
-            around the impact. Mark each angle below its photo.
-          </p>
+          <p>Tap a photo to enlarge it. Angle and roof details are optional.</p>
           <select id="roof" aria-label="Roof design">
             <option>Roof type unknown</option>
             <option>Fixed roof</option>
@@ -139,19 +159,17 @@
             </p>
           </div>
           <div id="review" hidden>
-            <div id="matches"></div>
-            <h3>What can you confirm?</h3>
-            <p>
-              Check the photos yourself. The model can miss damage. Confirm only
-              what you can see.
-            </p>
-            <div id="checks"></div>
             <div id="result" aria-live="polite"></div>
-            <div class="bar">
+            <div class="bar controls">
               <button id="speak">▷ Read aloud</button
               ><button id="print">Print case</button
               ><button id="save">Save report ↓</button>
             </div>
+            <div id="matches"></div>
+            <details id="optional">
+              <summary>Optional · add your observations</summary>
+              <div id="checks"></div>
+            </details>
           </div>
         </article>
       </div>
@@ -178,14 +196,14 @@
       >
       <article>
         <h3 id="total"></h3>
-        <progress id="progress" max="20000"></progress>
+        <progress id="progress" max="50000"></progress>
         <p id="sources"></p>
-        <h3>20,305 candidates after initial screening</h3>
-        <p>21 December snapshot: 21,070 files scanned. We set aside all 765 files in possible duplicate pairs. The live count above includes newer downloads and uses exact hashes only.</p>
+        <h3 id="screened"></h3>
         <p>
-          Counted after successful image decoding and exact file deduplication.
-          The 20,000 target is for usable photos. Near copies, vehicle identity,
-          rights and labels still need review. Your uploads are never added.
+          Target: 40,000–50,000 candidate files. They are not verified
+          individual cars or training labels. The similarity check flags
+          possible duplicates, not every variation. Your uploads are never
+          added.
         </p>
       </article>
     </section>
@@ -198,19 +216,18 @@
     <button id="close">Close ×</button>
     <h2>How it works</h2>
     <p>
-      The local CLIP model compares each photo with short descriptions. These
-      are possible matches, not measurements, probabilities or a trained
-      roadworthiness decision. A photo can match a wrong description. No boxes
-      or mechanical checks are produced. When available, a second model trained
-      on VehiDE suggests seven visible damage types. It was trained on damage
-      photos, not normal cars. It can falsely flag a clean car. “Puncture” is a
-      body-damage label, not a tire diagnosis.
+      One image is enough to ask whether visible damage was detected. Exterior
+      checks combine local CLIP scene matching, a research YOLO11 detector and
+      image-level VehiDE cues. Boxes are approximate. A score of 0.60 is our
+      display threshold, not a probability. Weaker signals are shown separately.
+      The cabin mode uses experimental text matching, not a trained cabin
+      detector.
     </p>
     <p>
-      The decision rules use your observations. A confirmed serious hazard comes
-      first. Unclear evidence, missing angles and unresolved model warnings
-      require inspection. Low visible concern requires four distinct views and a
-      completed human review.
+      Yes means a model flagged possible damage. No means no clear damage was
+      detected in the supplied view, not that the car is safe. The model can
+      miss damage. Unclear means the signals or photo quality need another look.
+      Never rely on this tool for permission to drive.
     </p>
     <p>
       For roof damage, compare the frame shape and glass, not just the open
@@ -226,5 +243,6 @@
   <dialog id="viewer">
     <button id="exit">Close photo ×</button><img id="full" alt="Full view" />
   </dialog>
+  <script src="/site/findings.js"></script>
   <script src="/site/app.js"></script>
 </html>

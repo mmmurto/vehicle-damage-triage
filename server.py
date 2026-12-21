@@ -4,6 +4,8 @@ from pathlib import Path
 from threading import Lock
 import io, hashlib, subprocess, sys, json
 import transfer
+import localizer
+import improved
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 from flask import Flask, request, send_from_directory, abort
@@ -58,18 +60,33 @@ prompts = {
     "Wheel detail": "a normal inflated car tire and alloy wheel",
     "Other or unclear scene": "a picture unrelated to cars, an indoor object, a person, landscape or screenshot",
 }
+interior = {
+    "torn upholstery": "a close up of torn ripped car seat upholstery with a hole in the fabric",
+    "interior scuff": "a close up of scratches and scuffs on the inside plastic trim of a car door",
+    "broken trim": "a cracked broken interior car dashboard with missing panels",
+    "Car cabin": "the interior of an automobile with clean intact seats and dashboard",
+    "Other or unclear scene": "a photo of the outside of a car, unrelated objects, people or a landscape",
+}
 lock = Lock()
 
 
 def setup():
-    global session, tokens
+    global session, tokens, cabin_tokens, detector
     assets()
+    detector = localizer.Detector() if localizer.verified(localizer.PATH) else None
     tok = Tokenizer.from_file(str(CACHE / "tokenizer.json"))
     tok.enable_padding(pad_id=49407, pad_token="<|endoftext|>")
     texts = tok.encode_batch(list(prompts.values()))
     tokens = {
         "input_ids": np.array([t.ids for t in texts], dtype=np.int64),
         "attention_mask": np.array([t.attention_mask for t in texts], dtype=np.int64),
+    }
+    cabin_text = tok.encode_batch(list(interior.values()))
+    cabin_tokens = {
+        "input_ids": np.array([t.ids for t in cabin_text], dtype=np.int64),
+        "attention_mask": np.array(
+            [t.attention_mask for t in cabin_text], dtype=np.int64
+        ),
     }
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 3
@@ -83,6 +100,8 @@ probe_path = None
 
 def damage_cues(im):
     global probe_path, vision, params
+    if improved.MODEL.exists() and transfer.vision.exists():
+        return {"run": "damage-v2", "labels": improved.predict(im)}
     expanded = CACHE / "probes-expanded.npz"
     target = expanded if expanded.exists() else transfer.model
     if not target.exists() or not transfer.vision.exists():
@@ -110,7 +129,7 @@ def damage_cues(im):
     }
 
 
-def analyse(im):
+def analyse(im, cabin=False):
     crop = ImageOps.fit(im, (224, 224), method=Image.Resampling.BICUBIC)
     pixels = (np.asarray(crop) / 255.0 - [0.48145466, 0.4578275, 0.40821073]) / [
         0.26862954,
@@ -121,16 +140,18 @@ def analyse(im):
         scores = session.run(
             ["logits_per_image"],
             {
-                **tokens,
+                **(cabin_tokens if cabin else tokens),
                 "pixel_values": pixels.transpose(2, 0, 1)[None].astype("float32"),
             },
         )[0][0]
-        extra = damage_cues(im)
+        extra = None if cabin else damage_cues(im)
+        boxes = detector.predict(im) if detector and not cabin else []
     index = int(scores.argmax())
+    match = list(interior if cabin else prompts)[index]
     warnings = []
     if extra and set(extra["labels"]) - {"scratch"}:
         warnings.append("Check non-surface damage in person")
-    if index == 3:
+    if not cabin and index == 3:
         warnings.append("Check impact area")
     if min(im.size) < 240:
         warnings.append("Low resolution")
@@ -139,13 +160,16 @@ def analyse(im):
         warnings.append("Exposure needs review")
     if luma.std() < 14:
         warnings.append("Low contrast")
-    if index == 7:
+    if match == "Other or unclear scene":
         warnings.append("Vehicle not established")
-    if index < 3:
+    if not cabin and index < 3:
         warnings.append("Possible serious damage: verify in person")
     return {
         "extra": extra,
-        "match": list(prompts)[index],
+        "match": match,
+        "cabin": cabin,
+        "boxes": boxes,
+        "detector": bool(detector) and not cabin,
         "warnings": warnings,
         "size": list(im.size),
         "id": hashlib.sha256(im.tobytes()).hexdigest(),
@@ -180,7 +204,12 @@ def index():
 
 @app.get("/health")
 def health():
-    return {"model": "CLIP ViT-B/32", "revision": REV}
+    return {
+        "model": "CLIP ViT-B/32",
+        "revision": REV,
+        "detector": bool(detector),
+        "version": 2,
+    }
 
 
 @app.get("/progress")
@@ -188,7 +217,11 @@ def progress():
     path = CACHE / "progress.json"
     if not path.exists():
         return {}
-    return json.loads(path.read_text())
+    baseline = json.loads(path.read_text())
+    summary = CACHE / "extension-summary.json"
+    if summary.exists():
+        baseline.update(json.loads(summary.read_text()))
+    return baseline
 
 
 @app.get("/credits")
@@ -214,7 +247,7 @@ def upload():
             im.thumbnail((1600, 1600))
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         abort(422)
-    return analyse(im)
+    return analyse(im, request.args.get("mode") == "cabin")
 
 
 if __name__ == "__main__":
