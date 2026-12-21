@@ -1,3 +1,5 @@
+.local/
+ml/glass.json
 # local scratch and downloads
 _scratch/
 data/raw/

@@ -1,0 +1,20 @@
+{
+  "sha256_coco_then_image_digests": "2fe8ca0bff2c474fd55e891953220f5c7835c93ca630b4d86094c820064f5f9f",
+  "train_negative_positive": [
+    1391,
+    248
+  ],
+  "holdout_prefix": "02012020",
+  "test_confusion_actual_rows_negative_first": [
+    [
+      436,
+      88
+    ],
+    [
+      17,
+      20
+    ]
+  ],
+  "balanced_accuracy": 0.6863008046214154,
+  "roc_auc": 0.8337115741695894
+}
