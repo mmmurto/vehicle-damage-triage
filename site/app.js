@@ -64,6 +64,10 @@ const checks = [
   "Unclear or missing views / 50–50 case",
   "Only small surface marks visible",
   "No damage visible in the supplied views",
+  "Body suddenly dropped or tire touches the wheel arch",
+  "Loose part dragging or touching the ground",
+  "Side mirror missing or damaged",
+  "Bumper cover missing or loose",
 ];
 const flags = checks.map((label, i) => {
   const el = make("label", ""),
@@ -72,9 +76,10 @@ const flags = checks.map((label, i) => {
   c.onchange = () => {
     if (i === 6 || i === 7) {
       flags[13 - i].checked = false;
-      if (flags.slice(0, 4).some((h) => h.checked)) c.checked = false;
+      if (flags.some((h, k) => (k < 4 || k >= 8) && h.checked))
+        c.checked = false;
     }
-    if (i < 4 && c.checked) {
+    if ((i < 4 || i >= 8) && c.checked) {
       flags[6].checked = false;
       flags[7].checked = false;
     }
@@ -84,11 +89,15 @@ const flags = checks.map((label, i) => {
   $("checks").append(el);
   return c;
 });
-function invalidate() {
+function invalidate(keepNotes = false) {
+  $("reroute").hidden = true;
+  $("wait").querySelector("h3").textContent = "Waiting for photos";
+  $("wait").querySelector("p").textContent =
+    "Photos stay on this computer. Select the matching view and analyse.";
   generation++;
   report = null;
   answers = [];
-  flags.forEach((c) => (c.checked = false));
+  if (!keepNotes) flags.forEach((c) => (c.checked = false));
   $("review").hidden = true;
   $("wait").hidden = false;
   $("msg").textContent = "";
@@ -98,6 +107,8 @@ function invalidate() {
 }
 function draw() {
   invalidate();
+  $("more").hidden = true;
+  $("append").checked = false;
   $("count").textContent = items.length + " / 8";
   $("thumbs").replaceChildren();
   items.forEach((item, i) => {
@@ -135,6 +146,17 @@ function draw() {
 }
 function add(files) {
   const errors = [];
+  if (!files.length) return;
+  if (
+    (report || !$("more").hidden) &&
+    !$("append").checked &&
+    Array.from(files).some(
+      (f) =>
+        ["image/jpeg", "image/png", "image/webp"].includes(f.type) &&
+        f.size <= 10485760,
+    )
+  )
+    reset();
   for (const f of files) {
     if (items.length === 8) {
       errors.push("Maximum 8 photos.");
@@ -189,10 +211,13 @@ $("roof").onchange = () => decide();
 $("about").onclick = () => document.querySelector("dialog").showModal();
 $("close").onclick = () => document.querySelector("dialog").close();
 async function run() {
-  invalidate();
+  invalidate(true);
+  $("wait").querySelector("h3").textContent = "Checking the photo type…";
   const g = generation;
   const results = [];
   $("run").disabled = true;
+  $("wait").querySelector("p").textContent =
+    "Each view is checked before the damage models run.";
   try {
     for (const item of items) {
       $("run").textContent =
@@ -206,10 +231,20 @@ async function run() {
         throw Error(
           "Cannot read this image. Check format, size and resolution (max 24 MP).",
         );
-      results.push(await r.json());
+      const payload = await r.json();
+      if (payload.version !== "3.0")
+        throw Error(
+          "Restart Nightshift and reload this page. The app and server versions differ.",
+        );
+      results.push(payload);
       if (g !== generation) return;
     }
+    if (wrongMode(results)) {
+      $("more").hidden = false;
+      return;
+    }
     answers = results;
+    $("more").hidden = false;
     $("matches").replaceChildren();
     answers.forEach((a, i) => {
       const card = make("section", "");
@@ -230,6 +265,32 @@ async function run() {
         make("p", "Closest scene match: " + a.match + " (not a diagnosis)"),
         illustrated(items[i], a),
       );
+      if (a.cues?.arch) {
+        markArch(card, a.cues.arch);
+        if (!r.labels.length) {
+          card.querySelector("small").textContent =
+            "PHOTO " + (i + 1) + " · CLEARANCE CUE";
+          card.querySelector("h3").textContent = "Tight wheel-arch gap";
+        }
+      }
+      if (a.cues?.rear)
+        card.append(
+          make(
+            "p",
+            "Possible missing rear bumper cover · inferred from the scene and a missing-part tag, not a verified part location.",
+          ),
+        );
+      card.append(
+        make(
+          "small",
+          "V" +
+            a.version +
+            " / " +
+            a.view.toUpperCase() +
+            " / " +
+            a.id.slice(0, 10),
+        ),
+      );
       r.labels.forEach((n) => {
         if (advice[n] && (r.serious || answers.length > 1))
           card.append(make("p", advice[n]));
@@ -242,7 +303,10 @@ async function run() {
     decide();
     if (innerWidth < 851) $("output").scrollIntoView();
   } catch (e) {
-    if (g === generation) $("msg").textContent = e.message;
+    if (g === generation) {
+      $("msg").textContent = e.message;
+      $("wait").querySelector("h3").textContent = "Could not finish this check";
+    }
   } finally {
     if (g === generation) {
       $("run").disabled = false;
@@ -254,7 +318,16 @@ $("run").onclick = run;
 function decide() {
   if (!answers.length) return;
   window.speechSynthesis?.cancel();
-  const { category, reason, next, color, rows } = verdict(
+  const {
+    category,
+    reason,
+    next,
+    color,
+    rows,
+    movement,
+    context,
+    uniquePhotos,
+  } = assessment(
     answers,
     flags.map((f) => f.checked),
     checks,
@@ -267,6 +340,10 @@ function decide() {
         ? "CLIP + YOLO11 + optional VehiDE cues"
         : "CLIP + optional VehiDE cues",
     findings: rows,
+    movement,
+    context,
+    uniquePhotos,
+    version: answers[0].version,
     category,
     reason,
     next,
@@ -276,6 +353,7 @@ function decide() {
     observations: checks.filter((_, i) => flags[i].checked),
     views: answers.map((a, i) => ({ ...a, angle: items[i].angle })),
   };
+  showMovement(report);
   $("result").style.color = color;
   $("result").replaceChildren(
     make(
@@ -321,6 +399,8 @@ $("speak").onclick = () => {
       report.category,
       report.reason,
       report.next,
+      ...report.context,
+      report.views[0].cabin ? "" : report.movement,
       "This is a photo check only.",
     ].join(". "),
   );

@@ -139,6 +139,10 @@
               accept="image/jpeg,image/png,image/webp"
           /></label>
           <div id="thumbs"></div>
+          <label id="more" hidden
+            ><input type="checkbox" id="append" /> Add to this case instead of
+            starting a new one</label
+          >
           <p>Tap a photo to enlarge it. Angle and roof details are optional.</p>
           <select id="roof" aria-label="Roof design">
             <option>Roof type unknown</option>
@@ -147,6 +151,7 @@
             <option>Convertible • roof up</option></select
           ><button id="run" class="cta" disabled>Analyse photos →</button>
           <div id="msg" role="alert"></div>
+          <button id="reroute" class="cta" hidden></button>
         </article>
         <article id="output">
           <small>02 / VISUAL REVIEW</small>
@@ -160,6 +165,7 @@
           </div>
           <div id="review" hidden>
             <div id="result" aria-live="polite"></div>
+            <section id="movement"></section>
             <div class="bar controls">
               <button id="speak">▷ Read aloud</button
               ><button id="print">Print case</button
@@ -216,6 +222,14 @@
     <button id="close">Close ×</button>
     <h2>How it works</h2>
     <p>
+      V3 checks the scene before choosing a scanner. A mismatch stops that
+      photo. A wheel-arch marker is an experimental shadow check on large side
+      views, not proof of a suspension fault. A rear-cover cue is a model
+      suggestion, not an inventory of missing parts. Neither proves the vehicle
+      can move. Repeat comparisons require the same photo, mode, model version
+      and observations.
+    </p>
+    <p>
       One image is enough to ask whether visible damage was detected. Exterior
       checks combine local CLIP scene matching, a research YOLO11 detector and
       image-level VehiDE cues. Boxes are approximate. A score of 0.60 is our
@@ -244,5 +258,6 @@
     <button id="exit">Close photo ×</button><img id="full" alt="Full view" />
   </dialog>
   <script src="/site/findings.js"></script>
+  <script src="/site/assessment.js"></script>
   <script src="/site/app.js"></script>
 </html>

@@ -1,3 +1,33 @@
+#movement {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+#movement p {
+  margin: 5px 0 12px;
+  color: #c7daec;
+}
+#movement b {
+  color: var(--mint);
+}
+#more:not([hidden]) {
+  display: block;
+  margin-top: 12px;
+  color: #b8d4ea;
+  font-size: 14px;
+}
+#matches .arch {
+  position: absolute;
+  height: 9%;
+  border: 3px solid #ffb05d;
+  border-radius: 60%;
+  box-shadow: 0 0 8px black;
+}
+#reroute[hidden] {
+  display: none;
+}
+#msg {
+  margin-top: 12px;
+}
 .tools {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

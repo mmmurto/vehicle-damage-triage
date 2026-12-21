@@ -5,6 +5,7 @@ from threading import Lock
 import io, hashlib, subprocess, sys, json
 import transfer
 import localizer
+import viewcheck
 import improved
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -88,11 +89,14 @@ def setup():
             [t.attention_mask for t in cabin_text], dtype=np.int64
         ),
     }
+    global router
     opts = ort.SessionOptions()
+    opts.use_deterministic_compute = True
     opts.intra_op_num_threads = 3
     session = ort.InferenceSession(
         str(CACHE / "model_quantized.onnx"), opts, providers=["CPUExecutionProvider"]
     )
+    router = viewcheck.ViewCheck(session, CACHE / "tokenizer.json")
 
 
 probe_path = None
@@ -136,7 +140,30 @@ def analyse(im, cabin=False):
         0.26130258,
         0.27577711,
     ]
+    expected = "cabin" if cabin else "exterior"
+    metadata = {
+        "id": hashlib.sha256(str(im.size).encode() + im.tobytes()).hexdigest(),
+        "size": list(im.size),
+        "version": "3.0",
+        "cabin": cabin,
+    }
     with lock:
+        view, context = router.classify(im)
+        metadata["view"] = view
+        if view != expected:
+            return {
+                **metadata,
+                "blocked": True,
+                "match": "Other or unclear scene",
+                "warnings": [
+                    "Vehicle not established"
+                    if view == "unknown"
+                    else "Wrong photo mode"
+                ],
+                "extra": None,
+                "boxes": [],
+                "detector": False,
+            }
         scores = session.run(
             ["logits_per_image"],
             {
@@ -148,6 +175,9 @@ def analyse(im, cabin=False):
         boxes = detector.predict(im) if detector and not cabin else []
     index = int(scores.argmax())
     match = list(interior if cabin else prompts)[index]
+    # A near tie against an ordinary cabin is not positive evidence of damage.
+    if cabin and index < 3 and scores[index] - scores[3] < 1.0:
+        match = "Car cabin"
     warnings = []
     if extra and set(extra["labels"]) - {"scratch"}:
         warnings.append("Check non-surface damage in person")
@@ -164,15 +194,22 @@ def analyse(im, cabin=False):
         warnings.append("Vehicle not established")
     if not cabin and index < 3:
         warnings.append("Possible serious damage: verify in person")
+    cues = (
+        {}
+        if cabin
+        else viewcheck.exterior_cues(
+            im, context, match, (extra or {}).get("labels", [])
+        )
+    )
     return {
+        **metadata,
+        "blocked": False,
+        "cues": cues,
         "extra": extra,
         "match": match,
-        "cabin": cabin,
         "boxes": boxes,
         "detector": bool(detector) and not cabin,
         "warnings": warnings,
-        "size": list(im.size),
-        "id": hashlib.sha256(im.tobytes()).hexdigest(),
     }
 
 
@@ -208,7 +245,7 @@ def health():
         "model": "CLIP ViT-B/32",
         "revision": REV,
         "detector": bool(detector),
-        "version": 2,
+        "version": 3,
     }
 
 
@@ -247,7 +284,10 @@ def upload():
             im.thumbnail((1600, 1600))
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         abort(422)
-    return analyse(im, request.args.get("mode") == "cabin")
+    mode = request.args.get("mode", "exterior")
+    if mode not in ("exterior", "cabin"):
+        abort(400)
+    return analyse(im, mode == "cabin")
 
 
 if __name__ == "__main__":

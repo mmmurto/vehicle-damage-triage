@@ -2,7 +2,11 @@
 
 Dissertation research workspace. Started 2026-11-15.
 
-## Current prototype: Nightshift v2
+## Current prototype: Nightshift v3
+
+[Photo routing, clearance and movement limits](docs/view-checks.md) · [Current snapshots](docs/evidence-v3/) · [Current development replay](docs/view-development.json). Use the v2 model setup below and the updated requirements. This version does not diagnose suspension failure or authorize driving.
+
+## Historical prototype: Nightshift v2
 
 [Single-photo instructions, evidence and reproducibility](docs/nightshift-v2.md) · [Screenshots](docs/evidence-v2/) · [Screening audit](docs/screening-expanded.json) · [Training](docs/training-v2.md). The default website answers a **visible damage** question, not permission to drive. The independent review form retains the proposal’s three actions. The earlier four-view rule below is historical.
 
