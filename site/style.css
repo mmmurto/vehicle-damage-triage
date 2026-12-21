@@ -192,7 +192,7 @@ article p {
   font-size: 32px;
   color: var(--mint);
 }
-input[type="file"] {
+#drop input[type="file"] {
   position: absolute;
   inset: 0;
   width: 100%;
