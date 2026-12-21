@@ -1,0 +1,36 @@
+{
+  "sha256": "36decd7c9e01a5d8e91ceff896076bbc3fc224b0ba6796699b231f0f4a0cecef",
+  "sample": "VehiDE v2 publisher validation; image-level presence only",
+  "photos": 2272,
+  "cutoff": 0.6,
+  "classes": {
+    "broken lamp": {
+      "tp": 180,
+      "fp": 33,
+      "tn": 1841,
+      "fn": 218
+    },
+    "dent": {
+      "tp": 142,
+      "fp": 19,
+      "tn": 1521,
+      "fn": 590
+    },
+    "scratch": {
+      "tp": 409,
+      "fp": 113,
+      "tn": 1030,
+      "fn": 720
+    },
+    "shattered glass": {
+      "tp": 216,
+      "fp": 22,
+      "tn": 1876,
+      "fn": 158
+    }
+  },
+  "counts": {
+    "any_box": 1120,
+    "no_box": 1152
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "table": {
+    "damage": {
+      "yes": 531,
+      "no": 7,
+      "retry": 23
+    },
+    "clean": {
+      "yes": 10,
+      "no": 38,
+      "retry": 64
+    }
+  },
+  "rule_sha256": "8d6c41040d8f44d77c61243073824c7584b201a7c059c858ca0fb0fbdecb5671",
+  "controls_sha256": "22c54046e4beaeb01d4a6daa72a39c5af50feda6850dbf2b0f784cabf865ccaa",
+  "manifest_sha256": "79bf8e77a2247aea0fab43f9194692e99c265fc2ce63d0f0a970f4220010ae03"
+}
