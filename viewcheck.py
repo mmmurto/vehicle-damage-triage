@@ -53,10 +53,11 @@ GROUPS = {
 
 
 class ViewCheck:
-    def __init__(self, session, path):
+    def __init__(self, session, path, groups=GROUPS):
+        self.groups = groups
         tok = Tokenizer.from_file(str(path))
         tok.enable_padding(pad_id=49407, pad_token="<|endoftext|>")
-        batch = tok.encode_batch([t for group in GROUPS.values() for t in group])
+        batch = tok.encode_batch([t for group in groups.values() for t in group])
         self.session = session
         self.feed = {
             "input_ids": np.array([t.ids for t in batch], dtype=np.int64),
@@ -82,7 +83,7 @@ class ViewCheck:
         )[0][0]
         start = 0
         groups = {}
-        for name, group in GROUPS.items():
+        for name, group in self.groups.items():
             groups[name] = float(max(values[start : start + len(group)]))
             start += len(group)
         return groups

@@ -1,0 +1,35 @@
+{
+  "unit": "five-fold author-grouped development predictions, not mechanical condition",
+  "photos": 705,
+  "authors": 573,
+  "positive": 77,
+  "quarantined": 2,
+  "ordered_digest": "0759a83afa0dd1a50f991996ef7378369227c3bef754b2c3741d2c52ec5e564d",
+  "prompt": {
+    "tn": 445,
+    "fp": 183,
+    "fn": 3,
+    "tp": 74,
+    "precision": 0.28793774319066145,
+    "recall": 0.961038961038961,
+    "f1": 0.4431137724550898
+  },
+  "learned": {
+    "tn": 609,
+    "fp": 19,
+    "fn": 8,
+    "tp": 69,
+    "precision": 0.7840909090909091,
+    "recall": 0.8961038961038961,
+    "f1": 0.8363636363636363
+  },
+  "joint": {
+    "tn": 612,
+    "fp": 16,
+    "fn": 8,
+    "tp": 69,
+    "precision": 0.8117647058823529,
+    "recall": 0.8961038961038961,
+    "f1": 0.8518518518518519
+  }
+}
