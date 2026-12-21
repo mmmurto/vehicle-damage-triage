@@ -6,6 +6,7 @@ import io, hashlib, subprocess, sys, json
 import transfer
 import localizer
 import viewcheck
+import detail
 import improved
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -89,7 +90,7 @@ def setup():
             [t.attention_mask for t in cabin_text], dtype=np.int64
         ),
     }
-    global router
+    global router, detail_reader, mixed_reader
     opts = ort.SessionOptions()
     opts.use_deterministic_compute = True
     opts.intra_op_num_threads = 3
@@ -97,6 +98,10 @@ def setup():
         str(CACHE / "model_quantized.onnx"), opts, providers=["CPUExecutionProvider"]
     )
     router = viewcheck.ViewCheck(session, CACHE / "tokenizer.json")
+    mixed_reader = viewcheck.ViewCheck(session, CACHE / "tokenizer.json", detail.MIXED)
+    detail_reader = viewcheck.ViewCheck(
+        session, CACHE / "tokenizer.json", detail.PROMPTS
+    )
 
 
 probe_path = None
@@ -133,23 +138,37 @@ def damage_cues(im):
     }
 
 
-def analyse(im, cabin=False):
+def analyse(im, cabin=False, engine=False):
     crop = ImageOps.fit(im, (224, 224), method=Image.Resampling.BICUBIC)
     pixels = (np.asarray(crop) / 255.0 - [0.48145466, 0.4578275, 0.40821073]) / [
         0.26862954,
         0.26130258,
         0.27577711,
     ]
-    expected = "cabin" if cabin else "exterior"
+    expected = "engine" if engine else "cabin" if cabin else "exterior"
     metadata = {
         "id": hashlib.sha256(str(im.size).encode() + im.tobytes()).hexdigest(),
         "size": list(im.size),
-        "version": "3.0",
+        "version": "4.0",
         "cabin": cabin,
     }
     with lock:
         view, context = router.classify(im)
+        scene = detail_reader.scores(im)
+        if detail.bay_view(im, scene):
+            view = "engine"
         metadata["view"] = view
+        if view == "engine" and not cabin:
+            result = detail.bay_result(im, scene, metadata)
+            # An open hood can show both the engine and a damaged front end.
+            # Never apply body tags to an ordinary engine close-up.
+            if not result["warnings"] and context["exterior"] > scene["bay"] + 1:
+                mixed = mixed_reader.scores(im)
+                if mixed["front"] > mixed["bay"] + 1.5 and "missing part" in (
+                    damage_cues(im) or {}
+                ).get("labels", []):
+                    result["cues"]["exposed_front"] = True
+            return result
         if view != expected:
             return {
                 **metadata,
@@ -173,6 +192,7 @@ def analyse(im, cabin=False):
         )[0][0]
         extra = None if cabin else damage_cues(im)
         boxes = detector.predict(im) if detector and not cabin else []
+        gap = None if cabin else detail.bumper(im, scene, detail_reader)
     index = int(scores.argmax())
     match = list(interior if cabin else prompts)[index]
     # A near tie against an ordinary cabin is not positive evidence of damage.
@@ -201,6 +221,26 @@ def analyse(im, cabin=False):
             im, context, match, (extra or {}).get("labels", [])
         )
     )
+    if (
+        not cabin
+        and not gap
+        and not cues["rear"]
+        and extra
+        and "missing part" in extra["labels"]
+        and not {
+            "Low contrast",
+            "Exposure needs review",
+            "Vehicle not established",
+        }.intersection(warnings)
+        and detail.cover_candidate(im, scene)
+    ):
+        cues.update(rear=True, cover_only=True)
+    if (
+        gap
+        and "Low contrast" not in warnings
+        and "Exposure needs review" not in warnings
+    ):
+        cues.update(rear=True, displaced=gap)
     return {
         **metadata,
         "blocked": False,
@@ -245,7 +285,9 @@ def health():
         "model": "CLIP ViT-B/32",
         "revision": REV,
         "detector": bool(detector),
-        "version": 3,
+        "version": 4,
+        "bay_model": (CACHE / "bay.npz").exists() and transfer.vision.exists(),
+        "regional_model": (CACHE / "regions.npz").exists() and transfer.vision.exists(),
     }
 
 
@@ -285,9 +327,9 @@ def upload():
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         abort(422)
     mode = request.args.get("mode", "exterior")
-    if mode not in ("exterior", "cabin"):
+    if mode not in ("exterior", "cabin", "engine"):
         abort(400)
-    return analyse(im, mode == "cabin")
+    return analyse(im, mode == "cabin", mode == "engine")
 
 
 if __name__ == "__main__":

@@ -54,7 +54,15 @@ async function progress() {
 }
 progress();
 setInterval(progress, 90000);
-const options = ["Unknown", "Front", "Rear", "Left", "Right", "Close-up"];
+const options = [
+  "Unknown",
+  "Front",
+  "Rear",
+  "Left",
+  "Right",
+  "Engine",
+  "Close-up",
+];
 const checks = [
   "Flat or shredded tire",
   "Wheel pushed out of place",
@@ -131,9 +139,12 @@ function draw() {
     options.forEach((x) => sel.add(new Option(x, x)));
     sel.value = item.angle;
     sel.onchange = () => {
+      const wasEngine = item.angle === "Engine";
       item.angle = sel.value;
-
-      decide();
+      if (item.angle === "Engine" && $("mode").value === "cabin")
+        changeMode("exterior");
+      else if (wasEngine || item.angle === "Engine") invalidate(true);
+      else decide();
     };
     del.onclick = () => {
       URL.revokeObjectURL(item.url);
@@ -200,7 +211,7 @@ function changeMode(mode) {
   $("modeNote").textContent =
     mode === "cabin"
       ? "Experimental CLIP matching only. Use one clear photo of a seat, dashboard or trim. No mechanical checks."
-      : "One photo is enough. Add more views only if useful.";
+      : "Choose Engine under an under-hood photo, or let the scanner recognise it.";
   invalidate();
 }
 $("mode").onchange = () => changeMode($("mode").value);
@@ -222,7 +233,11 @@ async function run() {
     for (const item of items) {
       $("run").textContent =
         `Checking view ${results.length + 1} of ${items.length}…`;
-      const r = await fetch("/analyse?mode=" + $("mode").value, {
+      const scan =
+        $("mode").value === "exterior" && item.angle === "Engine"
+          ? "engine"
+          : $("mode").value;
+      const r = await fetch("/analyse?mode=" + scan, {
         method: "POST",
         headers: { "X-Nightshift": "local" },
         body: item.f,
@@ -232,7 +247,7 @@ async function run() {
           "Cannot read this image. Check format, size and resolution (max 24 MP).",
         );
       const payload = await r.json();
-      if (payload.version !== "3.0")
+      if (payload.version !== "4.0")
         throw Error(
           "Restart Nightshift and reload this page. The app and server versions differ.",
         );
@@ -248,7 +263,7 @@ async function run() {
     $("matches").replaceChildren();
     answers.forEach((a, i) => {
       const card = make("section", "");
-      const r = finding(a);
+      const r = detailFinding(a);
       card.append(
         make(
           "small",
@@ -260,9 +275,18 @@ async function run() {
             ? r.labels.join(" · ")
             : r.status === "retry"
               ? "Another look needed"
-              : "No clear damage detected",
+              : a.view === "engine"
+                ? "No clear crushing or fire damage"
+                : "No clear damage detected",
         ),
-        make("p", "Closest scene match: " + a.match + " (not a diagnosis)"),
+        make(
+          "p",
+          a.view === "engine"
+            ? "Engine bay · experimental visual check"
+            : a.cues?.displaced
+              ? "Rear bumper · regional damage check"
+              : "Closest scene match: " + a.match + " (not a diagnosis)",
+        ),
         illustrated(items[i], a),
       );
       if (a.cues?.arch) {
@@ -273,7 +297,26 @@ async function run() {
           card.querySelector("h3").textContent = "Tight wheel-arch gap";
         }
       }
-      if (a.cues?.rear)
+      if (a.cues?.displaced) {
+        const area = card.querySelector(".visual");
+        for (const d of a.cues.displaced) {
+          const [x, y, right, bottom] = d.window;
+          const box = make("span", "Bumper area");
+          box.className = "zone";
+          Object.assign(box.style, {
+            left: x * 100 + "%",
+            top: y * 100 + "%",
+            width: (right - x) * 100 + "%",
+            height: (bottom - y) * 100 + "%",
+            border: "2px dashed #ffb85e",
+            background: "transparent",
+            color: "#fff",
+            textShadow: "1px 1px 3px black",
+            fontSize: "12px",
+          });
+          area.append(box);
+        }
+      } else if (a.cues?.rear)
         card.append(
           make(
             "p",
@@ -336,9 +379,17 @@ function decide() {
     created: new Date().toISOString(),
     model: answers[0].cabin
       ? "CLIP cabin prompts"
-      : answers[0].detector
-        ? "CLIP + YOLO11 + optional VehiDE cues"
-        : "CLIP + optional VehiDE cues",
+      : [
+          ...new Set(
+            answers.map((a) =>
+              a.view === "engine"
+                ? "Engine bay visual check"
+                : a.detector
+                  ? "CLIP + YOLO11 + regional checks"
+                  : "CLIP + regional checks",
+            ),
+          ),
+        ].join(" / "),
     findings: rows,
     movement,
     context,
@@ -349,7 +400,10 @@ function decide() {
     next,
     scope:
       "Human-assisted visual research only. No mechanical safety verification.",
-    roof: answers[0].cabin ? null : $("roof").value,
+    roof:
+      answers[0].cabin || answers.every((a) => a.view === "engine")
+        ? null
+        : $("roof").value,
     observations: checks.filter((_, i) => flags[i].checked),
     views: answers.map((a, i) => ({ ...a, angle: items[i].angle })),
   };
@@ -367,7 +421,7 @@ function decide() {
     make("p", next),
     make("p", "Photos only · not a roadworthiness check."),
   );
-  if ($("roof").selectedIndex === 2 && !answers[0].cabin)
+  if ($("roof").selectedIndex === 2 && report.roof)
     $("result").append(
       make(
         "p",

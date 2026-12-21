@@ -2,9 +2,13 @@
 
 Dissertation research workspace. Started 2026-11-15.
 
-## Current prototype: Nightshift v3
+## Current prototype: Nightshift v4
 
-[Photo routing, clearance and movement limits](docs/view-checks.md) · [Current snapshots](docs/evidence-v3/) · [Current development replay](docs/view-development.json). Use the v2 model setup below and the updated requirements. This version does not diagnose suspension failure or authorize driving.
+[Regional bumper and engine checks](docs/bumper-engine.md) · [Engine view evaluation](docs/bay-check.json) · [Region training](docs/regional-check.json). Select Engine below an under-hood photo in Exterior. Mixed engine and body views are supported. Engine recognition is not a mechanical diagnosis. The two learned heads require local weights; check /health for bay_model and regional_model.
+
+## Historical prototype: Nightshift v3
+
+[Photo routing, clearance and movement limits](docs/view-checks.md) · [V3 snapshots](docs/evidence-v3/) · [V3 development replay](docs/view-development.json). Use the v2 model setup below and the updated requirements. This version does not diagnose suspension failure or authorize driving.
 
 ## Historical prototype: Nightshift v2
 

@@ -8,6 +8,18 @@ from PIL import Image, ImageOps
 import transfer
 from train_regions import WINDOWS, cache, patch
 
+MIXED = {
+    "front": [
+        "front of a car with the bumper missing and the radiator exposed",
+        "front bumper torn off and lying on the ground in front of a wrecked car",
+        "a damaged car with the hood open and headlights visible",
+    ],
+    "bay": [
+        "looking straight down at an engine compartment under the hood of a car",
+        "a close up of an automobile engine bay and plastic engine cover",
+    ],
+}
+
 PROMPTS = {
     "bay": [
         "a photo looking down into a car engine bay under the open hood",

@@ -148,8 +148,8 @@ function finding(a) {
     );
   return { status, labels: [...labels], serious, notes, quality };
 }
-function verdict(answers, yes, checks) {
-  const rows = answers.map(finding),
+function verdict(answers, yes, checks, classify = finding) {
+  const rows = answers.map(classify),
     labels = [...new Set(rows.flatMap((r) => r.labels))];
   const danger = checks.slice(0, 4).filter((_, i) => yes[i]);
   const duplicate = new Set(answers.map((a) => a.id)).size < answers.length;
@@ -241,7 +241,13 @@ function illustrated(item, a) {
     fig.append(
       make(
         "p",
-        "No strong localized box. Scene suggestions refer to the whole view.",
+        a.view === "engine"
+          ? a.cues?.exposed_front
+            ? "Mixed engine and front view · scene-level suggestion, not a measured gap."
+            : "Under-hood view · exterior damage detector skipped."
+          : a.cues?.displaced
+            ? "Dashed outline: area checked by the regional classifier."
+            : "No strong localized box. Scene suggestions refer to the whole view.",
       ),
     );
   return fig;

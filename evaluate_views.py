@@ -1,7 +1,8 @@
-"""Repeat the v2 development panel through the v3 view gate, without changing thresholds."""
+"""Replay the v2 development panel through the current view gate, without using old responses."""
 
 import collections
 import json
+import sys
 
 from playwright.sync_api import sync_playwright
 
@@ -42,7 +43,11 @@ for group in ["clean", "damage"]:
         "routed": dict(collections.Counter(r["view"] for r, s in rows)),
         "visible_results": dict(collections.Counter(s for r, s in rows)),
         "arch_cues": sum(bool(r.get("cues", {}).get("arch")) for r, s in rows),
+        "displaced_cues": sum(
+            bool(r.get("cues", {}).get("displaced")) for r, s in rows
+        ),
         "rear_cues": sum(bool(r.get("cues", {}).get("rear")) for r, s in rows),
     }
 print(report)
-(BASE / "docs/view-development.json").write_text(json.dumps(report, indent=2) + "\n")
+if "--v4" in sys.argv:
+    (BASE / "docs/view-v4-final.json").write_text(json.dumps(report, indent=2) + "\n")

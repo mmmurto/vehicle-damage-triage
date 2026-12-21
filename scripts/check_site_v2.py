@@ -6,14 +6,17 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
-out = root / "docs/evidence-v3"
-out.mkdir(exist_ok=True)
+out = root / ".local/v4-regression"
+out.mkdir(exist_ok=True, parents=True)
 url = "http://127.0.0.1:8765/"
 assert (
     hashlib.sha256(
-        (root / "site/findings.js").read_bytes().replace(b"\r\n", b"\n")
+        b"".join(
+            (root / "site" / f).read_bytes().replace(b"\r\n", b"\n")
+            for f in ("findings.js", "assessment.js")
+        )
     ).hexdigest()
-    == json.loads((root / "docs/binary-benchmark.json").read_text())["rule_sha256"]
+    == "91e93dc5e3d9b25c7199fcccfba17d9f02689345412ea149baccf61a8c2d8598"
 )
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")

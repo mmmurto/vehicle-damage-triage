@@ -1,7 +1,62 @@
 // Preserve the v2 damage question; separate visual context from possible movement and road use.
+function detailFinding(a) {
+  if (a.view === "engine") {
+    const hazard = a.cues?.underhood;
+    const front = a.cues?.exposed_front;
+    const labels = [
+      hazard,
+      front ? "possible missing or displaced front bumper cover" : null,
+    ].filter(Boolean);
+    return {
+      status: labels.length ? "yes" : a.warnings.length ? "retry" : "no",
+      labels,
+      serious: !!hazard,
+      quality: a.warnings,
+      notes: front
+        ? [
+            "The frame also shows a possible exposed front end. Check the bumper mounts, cooling components and wiring before driving.",
+          ]
+        : [
+            ...a.warnings,
+            "Engine bay only: hoses, wiring and covers are expected. This check looks for severe crushing or fire damage, not leaks, missing parts or internal faults.",
+          ],
+    };
+  }
+  const r = finding(a);
+  if (!a.cues?.rear) return r;
+  const areas = a.cues.displaced;
+  r.status = "yes";
+  r.labels = r.labels.filter((x) => x !== "missing part");
+  r.labels.unshift(
+    areas
+      ? "possible displaced rear bumper cover"
+      : "possible missing rear bumper cover",
+  );
+  if (areas?.some((d) => d.scuff) && !r.labels.includes("scratch"))
+    r.labels.push("possible bumper scuff");
+  if (areas)
+    r.notes.unshift(
+      "Check the gap below the taillight and beside the wheel arch. The highlighted area is a search region, not the exact damage boundary.",
+    );
+  return r;
+}
 function assessment(views, yes, checks) {
   const unique = [...new Map(views.map((a) => [a.id, a])).values()];
-  const base = verdict(unique, yes, checks);
+  const base = verdict(unique, yes, checks, detailFinding);
+  const engineOnly = unique.every((a) => a.view === "engine");
+  if (engineOnly && base.category.startsWith("No clear")) {
+    base.category = "Engine bay · no clear severe damage detected";
+    base.reason =
+      "No strong sign of severe crushing or fire damage in this view.";
+    if (!yes.slice(0, 6).some(Boolean))
+      base.next =
+        "A photo cannot confirm engine condition, fluid levels or whether the vehicle starts.";
+  }
+  if (
+    !engineOnly &&
+    unique.some((a) => a.view === "engine" && !a.cues?.exposed_front)
+  )
+    base.reason += " Engine views cover only severe crushing or fire damage.";
   const arch = unique.some((a) => a.cues?.arch),
     rear = unique.some((a) => a.cues?.rear);
   const hazard =
@@ -19,7 +74,11 @@ function assessment(views, yes, checks) {
     context.push(
       "The tire appears close to the wheel arch. Low ride height can reflect a suspension problem, an adjustable setting, load or camera angle.",
     );
-  if (rear)
+  if (unique.some((a) => a.cues?.displaced))
+    context.push(
+      "The rear bumper cover may have pulled away from its mounts. Check for loose edges below the taillight, rubbing and exposed clips.",
+    );
+  else if (rear)
     context.push(
       "The rear bumper cover may be missing or detached. Check the exposed mounts, wiring, lights and clearance around the wheel.",
     );
@@ -37,6 +96,13 @@ function assessment(views, yes, checks) {
     action =
       "Before road use, have exposed or loose parts, lights, visibility and wheel clearance checked. Do not drive if anything drags, rubs or could detach.";
   }
+  if (unique.some((a) => a.cues?.exposed_front)) {
+    action =
+      "Have the exposed front end, cooling system and loose components checked before driving. Do not drive with dragging parts or a leak.";
+    context.push(
+      "An open hood can show both engine components and exterior damage. A missing cover does not establish engine failure.",
+    );
+  }
   if (arch) {
     movement =
       "Wheel clearance is uncertain. A tire can rub when steering or when the suspension compresses.";
@@ -51,6 +117,7 @@ function assessment(views, yes, checks) {
   }
   if (yes.slice(8).some(Boolean) || yes.slice(0, 4).some(Boolean)) {
     if (
+      base.category.startsWith("Engine bay") ||
       base.category.startsWith("No clear") ||
       base.category.startsWith("Unclear")
     ) {
@@ -109,7 +176,8 @@ function wrongMode(results) {
     .map((a, i) => (a.blocked ? { i, view: a.view } : null))
     .filter(Boolean);
   if (!blocked.length) return false;
-  const label = (v) => (v === "cabin" ? "Interior" : "Exterior");
+  const label = (v) =>
+    v === "cabin" ? "Interior" : v === "engine" ? "Engine" : "Exterior";
   const message = blocked
     .map(({ i, view }) =>
       view === "unknown"
@@ -127,7 +195,10 @@ function wrongMode(results) {
     $("reroute").hidden = false;
     $("reroute").textContent = "Switch to " + label(target) + " and analyse →";
     $("reroute").onclick = () => {
-      changeMode(target);
+      for (const item of items)
+        item.angle = target === "engine" ? "Engine" : "Unknown";
+      draw();
+      changeMode(target === "engine" ? "exterior" : target);
       run();
     };
   } else
